@@ -253,6 +253,7 @@ impl Ui {
             "regle" => self.toggle_rule(i),
             "regle-retirer" => { { let mut s = self.s.borrow_mut(); if i < s.settings.tidy_rules.len() { s.settings.tidy_rules.remove(i); } s.plan = None; } self.save_settings(); self.show_settings() }
             "proteger" => { { let mut s = self.s.borrow_mut(); s.settings.protect_projects = !s.settings.protect_projects; (s.copies, s.plan) = (None, None); } self.save_settings(); self.show_settings() }
+            "altplus" => shell::site(),
             "index" => {
                 self.forget();
                 let k = self.keeper.clone();

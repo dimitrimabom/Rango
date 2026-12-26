@@ -92,6 +92,7 @@ fn main() {
     #[cfg(feature = "essai")]
     if essai::engine(&args) { return }
     let app = App::new().unwrap_or_else(|e| shell::fatal(&e));
+    app.global::<View>().set_version(env!("CARGO_PKG_VERSION").into());
     let springs = wheel(&app);
     let a = app.as_weak();
     app.on_minimize(move || if let Some(w) = a.upgrade().and_then(|a| hwnd(&a)) { unsafe { let _ = ShowWindow(w, SW_MINIMIZE); } });

@@ -85,6 +85,24 @@ export component Ring inherits Rectangle {
     Rectangle { x: -root.out; y: -root.out; width: root.width + 2 * root.out; height: root.height + 2 * root.out; border-radius: root.radius; border-width: 3px; border-color: Theme.blue; }
 }
 
+/// Le logo altplus, tel quel (jamais redessiné) : il ouvre altplus.dev.
+export component Altplus inherits Rectangle {
+    in property <length> size: 116px;
+    in property <bool> fixed;
+    callback clicked();
+    width: size; height: size * 31 / 116.2;
+    accessible-role: button; accessible-label: "altplus, ouvrir le site"; accessible-action-default => { root.clicked(); }
+    forward-focus: keys;
+    Image { width: 100%; height: 100%; source: Theme.dark ? @image-url("altplus-logo-dark.svg") : @image-url("altplus-logo.svg"); }
+    if keys.has-focus: Ring { }
+    keys := FocusScope {
+        focus-on-click: false;
+        changed has-focus => { if self.has-focus && !root.fixed { Wheel.reveal(root.absolute-position, root.height); } }
+        key-pressed(e) => { if e.text == " " || e.text == Key.Return { root.clicked(); return accept; } reject }
+    }
+    TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
 export component Btn inherits Rectangle {
     in property <string> text;
     in property <bool> primary;

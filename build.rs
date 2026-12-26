@@ -20,6 +20,8 @@ fn main() {
     res.extend(entry(16, 1, &version()));
     let out = Path::new(&env::var("OUT_DIR").unwrap()).join("rango.res");
     fs::write(&out, res).unwrap();
+    // en 32 bits, 4 Go de mémoire au lieu de 2 pour les très gros disques
+    if env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86") { println!("cargo:rustc-link-arg-bins=/LARGEADDRESSAWARE"); }
     println!("cargo:rustc-link-arg-bins={}", out.display());
 }
 fn pad(v: &mut Vec<u8>) { while v.len() % 4 != 0 { v.push(0) } }
@@ -55,6 +57,6 @@ fn version() -> Vec<u8> {
     let p: Vec<u32> = s.split('.').map(|x| x.parse().unwrap_or(0)).collect();
     let (hi, lo) = (p[0] << 16 | p[1], p[2] << 16);
     let fixed: Vec<u8> = [0xfeef04bdu32, 0x10000, hi, lo, hi, lo, 0x3f, 0, 0x40004, 1, 0, 0, 0].iter().flat_map(|x| x.to_le_bytes()).collect();
-    let l: Vec<Vec<u8>> = [("FileDescription", "Rango"), ("ProductName", "Rango"), ("CompanyName", "Rango"), ("FileVersion", &s), ("ProductVersion", &s), ("OriginalFilename", "rango.exe")].iter().map(|(k, v)| block(k, &wide(v), true, &[])).collect();
+    let l: Vec<Vec<u8>> = [("FileDescription", "Rango"), ("ProductName", "Rango"), ("CompanyName", "altplus"), ("FileVersion", &s), ("ProductVersion", &s), ("OriginalFilename", "rango.exe")].iter().map(|(k, v)| block(k, &wide(v), true, &[])).collect();
     block("VS_VERSION_INFO", &fixed, false, &[block("StringFileInfo", &[], true, &[block("040904b0", &[], true, &l)]), block("VarFileInfo", &[], true, &[block("Translation", &[0x09, 0x04, 0xb0, 0x04], false, &[])])])
 }

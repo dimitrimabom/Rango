@@ -15,6 +15,7 @@ export struct Past { when: string, title: string, detail: string, action: string
 export struct Rule { name: string, to: string, on: bool, own: bool }
 
 export global View {
+    in property <string> version;
     // 0 vue d'ensemble, 1 message ou attente, 2 premier lancement, 3 gros fichiers, 4 nettoyer, 5 confirmation, 6 bilan, 7 doublons, 8 ranger, 9 historique, 10 réglages
     in-out property <int> screen: 1;
     in property <int> tab; // 0 à 4, puis 5 pour les réglages

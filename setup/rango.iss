@@ -8,14 +8,16 @@ AppId={{9B7C2E14-53D8-4C0A-9E61-7A2F4D18C3B5}
 AppName=Rango
 AppVersion={#AppVersion}
 AppVerName=Rango {#AppVersion}
-AppPublisher=Rango
-AppPublisherURL=https://github.com/dimitrimabom/Rango
+AppCopyright=altplus
+AppPublisher=altplus
+AppPublisherURL=https://www.altplus.dev/
 AppSupportURL=https://github.com/dimitrimabom/Rango/issues
 VersionInfoVersion={#V}
 VersionInfoDescription=Installation de Rango
 DefaultDirName={autopf}\Rango
 PrivilegesRequired=lowest
-ArchitecturesAllowed=x64compatible
+; un seul installateur : il pose la version 64 bits, ou la 32 bits si Windows est en 32 bits
+ArchitecturesAllowed=x86compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 OutputDir=Output
@@ -48,7 +50,8 @@ ClickFinish=
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
 
 [Files]
-Source: "..\target\release\rango.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\target\release\rango.exe"; DestDir: "{app}"; Flags: ignoreversion; Check: Is64BitInstallMode
+Source: "..\target\i686-pc-windows-msvc\release\rango.exe"; DestDir: "{app}"; Flags: ignoreversion solidbreak; Check: not Is64BitInstallMode
 Source: "..\LICENSE"; DestDir: "{app}\licenses"; DestName: "Rango.txt"; Flags: ignoreversion
 Source: "..\ui\fonts\OFL.txt"; DestDir: "{app}\licenses"; DestName: "Schibsted Grotesk.txt"; Flags: ignoreversion
 Source: "..\vendor\femtovg\LICENSE-MIT"; DestDir: "{app}\licenses"; DestName: "femtovg.txt"; Flags: ignoreversion

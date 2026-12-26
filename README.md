@@ -7,7 +7,7 @@ Il est gratuit, en français, et ne modifie rien sans votre accord.
 
 ### [⬇ Télécharger Rango pour Windows](https://github.com/dimitrimabom/Rango/releases/latest/download/Rango-Setup.exe)
 
-Windows 10 (version 1809 ou plus) ou Windows 11, 64 bits. [Présentation](https://dimitrimabom.github.io/Rango/) · [Toutes les versions](https://github.com/dimitrimabom/Rango/releases)
+Windows 10 (version 1809 ou plus) ou Windows 11, en 64 ou 32 bits : l’installateur choisit tout seul. [Présentation](https://dimitrimabom.github.io/Rango/) · [Toutes les versions](https://github.com/dimitrimabom/Rango/releases)
 
 > 🇬🇧 *Rango is a free Windows app that shows what fills your disk, cleans it, removes duplicate files and tidies loose ones. The interface is in French only for now.*
 
@@ -58,7 +58,7 @@ Rango est écrit en Rust, avec [Slint](https://slint.dev/) pour l’interface.
 ```sh
 cargo test                 # les essais
 cargo run --release        # lancer Rango
-sh setup/construire.sh     # l'installateur (Git Bash et Inno Setup 6.7)
+sh setup/construire.sh     # l'installateur, 64 et 32 bits (Git Bash et Inno Setup 6.7)
 ```
 
 Avec `--features essai`, absent de la version livrée, `rango.exe --capture <dossier> <clair|sombre>` photographie les écrans avec des données d’exemple, et `rango.exe --moteur <rapport.txt> [dossiers exclus]` lit le vrai disque sans rien modifier. La variable `RANGO_DATA` change le dossier des réglages.
@@ -66,3 +66,15 @@ Avec `--features essai`, absent de la version livrée, `rango.exe --capture <dos
 ## Licence
 
 [MIT](LICENSE). Interface construite avec Slint, sous sa licence gratuite. Police [Schibsted Grotesk](ui/fonts/OFL.txt) (OFL). femtovg (MIT ou Apache 2.0).
+
+---
+
+<p>
+  Développé par<br><br>
+  <a href="https://www.altplus.dev/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="brand/altplus-logo-dark.svg">
+      <img src="brand/altplus-logo.svg" alt="altplus" width="140">
+    </picture>
+  </a>
+</p>

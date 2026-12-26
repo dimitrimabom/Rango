@@ -1,5 +1,5 @@
 import { AboutSlint } from "std-widgets.slint";
-import { Theme, Wheel, T, Logo, Btn, Ring } from "theme.slint";
+import { Theme, Wheel, T, Logo, Btn, Ring, Altplus } from "theme.slint";
 import { View, Area, Hero, Foot, Plank, Rule2, Thin, H2, P, Hatch, BoxOf, Waiting, Check, Tag, Pick, Thumb, Openable, FolderRow, Box, Group, CleanRow, CopyRow, Exemplar, TidyRow, AskRow, Past, Rule } from "parts.slint";
 
 /// Un écran apparaît en douceur, en montant un peu.
@@ -137,6 +137,11 @@ export component Welcome inherits Screen {
     left := Rectangle {
         x: 0; y: 0; width: parent.width / 2.23; height: 100%; background: Theme.sky;
         HorizontalLayout { x: 34px; y: 34px; width: self.preferred-width; height: 36px; spacing: 13px; Logo { size: 36px; } T { text: "Rango"; font-size: 25px; font-weight: 800; line: 32px; } }
+        VerticalLayout {
+            x: parent.width - 34px - 100px; y: 28px; width: 100px; height: self.preferred-height; spacing: 5px;
+            T { text: "Développé par"; font-size: 13px; font-weight: 500; line: 17px; }
+            Altplus { size: 100px; fixed: true; clicked => { View.act("altplus", 0); } }
+        }
         VerticalLayout {
             x: 34px; width: parent.width - 68px; y: (parent.height - self.height) / 2 - 20px; height: self.preferred-height; spacing: 12px;
             T { text: "Quels dossiers Rango ne doit-il pas toucher\u{a0}?"; font-size: 34px; font-weight: 800; line: 40px; wrap: word-wrap; }
@@ -499,7 +504,8 @@ export component Settings inherits Page {
             Setting { pad: 12px; name: "Protéger les fichiers utilisés par un montage"; about: "Rango lit vos projets vidéo pour ne pas casser leurs liens."; Check { on: View.protect; spoken: "Protéger les fichiers utilisés par un montage"; toggled => { View.act("proteger", 0); } } }
             Setting { pad: 12px; name: "Passer par la Corbeille"; about: "Pour tout, sauf les caches, les rendus et les fichiers temporaires."; T { text: "Toujours"; font-size: 13px; font-weight: 600; } }
             Setting { pad: 12px; name: "Index du disque"; about: View.index-note; Btn { soft: true; text: "Refaire"; spoken: "Refaire l’index du disque"; clicked => { View.act("index", 0); } } }
-            Setting { pad: 12px; name: "À propos"; about: "Rango 0.2, écrit en Rust. Interface construite avec Slint."; AboutSlint { width: 170px; height: 100px; } }
+            Setting { pad: 16px; name: "Développé par altplus"; about: "Un petit studio qui construit des outils utiles. altplus.dev"; Altplus { clicked => { View.act("altplus", 0); } } }
+            Setting { pad: 12px; name: "À propos"; about: "Rango \{View.version}, écrit en Rust. Interface construite avec Slint."; AboutSlint { width: 170px; height: 100px; } }
         }
     }
 }

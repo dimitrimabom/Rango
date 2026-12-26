@@ -43,6 +43,9 @@ pub fn pick(owner: Owner, title: &str, many: bool, then: impl FnOnce(Vec<String>
 
 fn say(owner: Owner, text: &str, style: MESSAGEBOX_STYLE) -> bool { unsafe { MessageBoxW(owner.get(), &HSTRING::from(text), w!("Rango"), style) == IDYES } }
 
+/// Le site d'altplus, dans le navigateur.
+pub fn site() { std::thread::spawn(|| unsafe { ShellExecuteW(None, w!("open"), w!("https://www.altplus.dev/"), None, None, SW_SHOWNORMAL); }); }
+
 /// La fenêtre ne peut pas s'ouvrir : le dire, plutôt que de disparaître sans un mot.
 pub fn fatal(why: &dyn std::fmt::Display) -> ! {
     say(Owner(0), &format!("Rango n’a pas pu ouvrir sa fenêtre. Mettez à jour le pilote de votre carte graphique, puis réessayez.\n\nDétail : {why}"), MB_OK | MB_ICONERROR);

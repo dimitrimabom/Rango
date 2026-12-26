@@ -24,6 +24,7 @@ banniere = f"""<body style="background:#BFD9F2">
 <img src=rango.svg style="position:absolute;left:72px;top:62px;height:84px"><div style="position:absolute;left:172px;top:64px;font-weight:800;font-size:66px;line-height:84px;letter-spacing:-.02em">Rango</div>
 <h1 style="position:absolute;left:72px;top:190px;width:560px;font-size:50px">Voyez ce qui<br>remplit votre PC.<br>Faites de la place.</h1>
 <p style="position:absolute;left:72px;top:376px;width:500px;font-size:23px">Nettoyer, retirer les doublons, ranger.<br>Gratuit, pour Windows, en français.</p>
+<div style="position:absolute;left:492px;top:66px;width:160px;font-weight:500;font-size:19px;line-height:1.3">Développé par<img src=altplus-logo.svg style="display:block;width:160px;margin-top:9px"></div>
 {boites(84, 44, 100, [(96,O),(132,J),(84,J),(150,B),(70,H)])}
 <div class=pl style="left:72px;bottom:30px;width:580px"></div>
 <div class=f style="left:700px;top:62px;width:860px"><img src=../docs/ecrans/vue.png></div>"""
@@ -35,9 +36,11 @@ def image(fond, titre, phrase, ecran):
 
 cote = f"""<body style="background:#BFD9F2"><img src=rango.svg style="position:absolute;left:32px;top:40px;height:66px">
 <div style="position:absolute;left:30px;top:122px;font-weight:800;font-size:50px;letter-spacing:-.02em">Rango</div>
+<div style="position:absolute;left:32px;top:240px;width:170px;font-weight:500;font-size:19px;line-height:1.3">Développé par<img src=altplus-logo.svg style="display:block;width:170px;margin-top:9px"></div>
 {boites(38, 50, 150, [(56,O),(84,J),(66,B),(34,H)])}<div class=pl style="left:28px;bottom:38px;width:272px;height:12px"></div>"""
 logo = """<body style="display:grid;place-items:center;background:#fff"><img src=rango.svg style="height:86px">"""
 
+import sys
 FAIRE = [
     ("brand/banniere.png", 1600, 640, banniere),
     ("docs/images/nettoyer.png", 1600, 1050, image("#FFD9C8", "1. Nettoyez ce qui se recrée tout seul", "Caches, fichiers temporaires, restes d’installation. Vous voyez la place gagnée avant de valider.", "nettoyer")),
@@ -55,11 +58,12 @@ def photo(t):
         # Edge refuse les fenêtres très étroites : on photographie plus large, puis on coupe
         L, G = max(l, 600), max(h, 640)
         page.write_text((TETE + corps).replace("100vw", f"{l}px").replace("100vh", f"{h}px"), encoding="utf-8")
-        subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files", f"--user-data-dir={d}\\e", f"--window-size={L},{G}", "--virtual-time-budget=3000", f"--screenshot={sortie}", page.as_uri()], check=True, capture_output=True, timeout=60)
+        subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files", f"--user-data-dir={d}\\e", f"--window-size={L},{G}", "--virtual-time-budget=3000", f"--screenshot={sortie}", page.as_uri()], check=True, capture_output=True, timeout=150)
         if (L, G) != (l, h):
             c = f"Add-Type -A System.Drawing;$i=[Drawing.Bitmap]::FromFile('{sortie}');$c=$i.Clone((New-Object Drawing.Rectangle 0,0,{l},{h}),$i.PixelFormat);$i.Dispose();$c.Save('{sortie}')"
             subprocess.run(["powershell", "-NoProfile", "-Command", c], check=True)
     return nom
 
-with cf.ThreadPoolExecutor(3) as ex:
+FAIRE = [f for f in FAIRE if len(sys.argv) < 2 or any(a in f[0] for a in sys.argv[1:])]
+with cf.ThreadPoolExecutor(2) as ex:
     for n in ex.map(photo, FAIRE): print(n)
