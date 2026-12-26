@@ -1,0 +1,123 @@
+import "fonts/SchibstedGrotesk-400.ttf";
+import "fonts/SchibstedGrotesk-500.ttf";
+import "fonts/SchibstedGrotesk-600.ttf";
+import "fonts/SchibstedGrotesk-700.ttf";
+import "fonts/SchibstedGrotesk-800.ttf";
+import { Palette } from "std-widgets.slint";
+
+// Les couleurs, en clair et en sombre. Elles glissent de l'une à l'autre.
+export global Theme {
+    in property <bool> still: true; // vrai jusqu’à la première image, puis si Windows coupe les animations
+    out property <bool> dark;
+    public function use(dark: bool) { root.dark = dark; Palette.color-scheme = dark ? ColorScheme.dark : ColorScheme.light; }
+    in-out property <float> night;  // 0 en clair, 1 en sombre ; la fenêtre l’anime
+    out property <color> ink: #E9EEF7.mix(#14213D, night);
+    out property <color> on-ink: #14213D.mix(#FFFFFF, night);
+    out property <color> paper: #111827.mix(#FFFFFF, night);
+    out property <color> sky: #1D2E50.mix(#BFD9F2, night);
+    out property <color> soft: #1B2539.mix(#F3F5F9, night);
+    out property <color> notice: #3F3616.mix(#FFF3CC, night);
+    out property <color> tag-yellow: #5A4B18.mix(#FFE9A6, night);
+    out property <color> tag-blue: #2B4778.mix(#BFD9F2, night);
+    out property <color> tag-orange: #6B3420.mix(#FFD9C8, night);
+    out property <color> line: #2E3A54.mix(#D5DAE3, night);
+    out property <color> grey: #A5B1C8.mix(#55607A, night);
+    out property <color> blue: #5B7FC7.mix(#2F4B8F, night);
+    out property <color> knob: #111827.mix(#14213D, night);
+    out property <color> hover: #2A3650.mix(#E4E8F0, night);
+    out property <color> handle: #4C5A78.mix(#A9B3C6, night);
+    out property <color> hatch: #33456A.mix(#B4C8DE, night);
+    out property <color> stripe: #41557F.mix(#9FB4CC, night);
+    out property <color> orange: #F2672A;
+    out property <color> yellow: #F5C52B;
+    // 0 à nettoyer, 1 à vous de voir, 2 à garder, 3 non analysé
+    public pure function of(kind: int) -> color { kind == 0 ? orange : kind == 1 ? yellow : kind == 2 ? blue : hatch }
+}
+
+/// Le défilement : la position de chaque zone est tenue par Rust, qui la fait suivre la molette en douceur.
+export global Wheel {
+    in-out property <length> y0;
+    in-out property <length> y1;
+    in-out property <length> room0;
+    in-out property <length> room1;
+    in-out property <length> top0;
+    in-out property <length> high0;
+    in-out property <length> top1;
+    in-out property <length> high1;
+    in-out property <length> split: 100000px; // à droite de ce trait commence la deuxième zone
+    callback push(int, length);
+    callback halt();
+    public function set(id: int, y: length) { root.halt(); if id == 0 { root.y0 = y; } else { root.y1 = y; } }
+    // Un élément atteint au clavier doit se voir.
+    public function reveal(at: Point, high: length) {
+        if at.x < root.split {
+            if at.y < root.top0 { root.set(0, max(0px, root.y0 - (root.top0 - at.y) - 12px)); }
+            else if at.y + high > root.top0 + root.high0 { root.set(0, min(root.room0, root.y0 + at.y + high - root.top0 - root.high0 + 12px)); }
+        } else {
+            if at.y < root.top1 { root.set(1, max(0px, root.y1 - (root.top1 - at.y) - 12px)); }
+            else if at.y + high > root.top1 + root.high1 { root.set(1, min(root.room1, root.y1 + at.y + high - root.top1 - root.high1 + 12px)); }
+        }
+    }
+}
+
+/// Un texte dont la ligne a une hauteur exacte, comme dans la maquette.
+export component T inherits Text {
+    in property <length> line: 22px;
+    font-size: 14px;
+    color: Theme.ink;
+    line-height-factor: line / (self.font-size * 1.234375);
+    vertical-alignment: center;
+}
+
+export component Logo inherits Rectangle {
+    in property <length> size: 27px;
+    width: size * 0.974; height: size;
+    Rectangle { x: 0; y: 0; width: parent.width * 12 / 37; height: 100%; border-radius: 1.2px; background: Theme.blue; }
+    Path { width: 100%; height: 100%; viewbox-x: 14; viewbox-y: 11; viewbox-width: 37; viewbox-height: 38; fill: Theme.yellow; fill-rule: evenodd;
+        commands: "M28 11H38A12 12 0 0 1 38 35H28ZM38 18.2A4.8 4.8 0 1 0 38 27.8A4.8 4.8 0 1 0 38 18.2Z"; }
+    Path { width: 100%; height: 100%; viewbox-x: 14; viewbox-y: 11; viewbox-width: 37; viewbox-height: 38; fill: Theme.orange; commands: "M28 37H40.5L51 49H38.5Z"; }
+}
+
+/// Le contour de l'élément choisi au clavier.
+export component Ring inherits Rectangle {
+    in property <length> out: 4px;
+    in property <length> radius: 11px;
+    Rectangle { x: -root.out; y: -root.out; width: root.width + 2 * root.out; height: root.height + 2 * root.out; border-radius: root.radius; border-width: 3px; border-color: Theme.blue; }
+}
+
+export component Btn inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary;
+    in property <bool> outline: !primary && !soft;
+    in property <bool> soft;     // petit bouton gris
+    in property <bool> enabled: true;
+    in property <bool> fixed;    // hors de la page qui défile
+    in property <string> spoken: text;
+    in property <length> pad: soft ? 11px : 18px;
+    in property <int> weight: soft ? 600 : 700;
+    in property <color> ink: primary ? Theme.on-ink : Theme.ink;
+    callback clicked;
+    height: 38px;
+    min-width: label.preferred-width + 2 * pad;
+    horizontal-stretch: 0;
+    accessible-role: button;
+    accessible-label: spoken;
+    accessible-enabled: enabled;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    forward-focus: keys;
+    opacity: enabled ? 1 : 0.4;
+    Rectangle {
+        transform-scale: touch.pressed ? 0.97 : 1;
+        animate transform-scale { duration: Theme.still ? 0ms : touch.pressed ? 80ms : 160ms; }
+        Rectangle { border-radius: 8px; background: root.primary ? Theme.ink : root.soft ? Theme.soft : transparent; border-width: root.outline ? 2px : 0; border-color: Theme.ink; }
+        Rectangle { border-radius: 8px; background: #5B7FC7; opacity: touch.has-hover && root.enabled ? 0.16 : 0; animate opacity { duration: Theme.still ? 0ms : touch.has-hover ? 140ms : 200ms; } }
+        label := T { text: root.text; font-weight: root.weight; color: root.ink; }
+    }
+    if keys.has-focus: Ring { }
+    keys := FocusScope {
+        focus-on-click: false; enabled: root.enabled;
+        changed has-focus => { if self.has-focus && !root.fixed { Wheel.reveal(root.absolute-position, root.height); } }
+        key-pressed(e) => { if e.text == " " || e.text == Key.Return { root.clicked(); return accept; } reject }
+    }
+    touch := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}

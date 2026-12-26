@@ -1,0 +1,25 @@
+name: Un problème
+description: Quelque chose ne marche pas comme prévu
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Merci de tester Rango ! Ce message est public, ne montrez pas de fichiers privés sur vos captures.
+  - type: textarea
+    id: quoi
+    attributes:
+      label: Que s’est-il passé ?
+      description: Ce que vous avez fait, ce que vous attendiez, ce qui est arrivé. Une capture d’écran aide beaucoup.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version de Rango
+      description: En bas des réglages
+      placeholder: "0.2"
+  - type: input
+    id: windows
+    attributes:
+      label: Version de Windows
+      placeholder: "Windows 11"

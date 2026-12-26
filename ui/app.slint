@@ -1,0 +1,108 @@
+import { Theme, Wheel, T, Logo, Btn } from "theme.slint";
+import { View } from "parts.slint";
+import { Home, Message, Welcome, Big, Clean, Confirm, Outcome, Copies, Tidy, Journal, Settings } from "screens.slint";
+export { Theme, Wheel, View }
+
+component Tab inherits Btn {
+    in property <bool> on;
+    outline: false; pad: 12px; fixed: true;
+    weight: on ? 700 : 500;
+    ink: on ? Theme.on-ink : Theme.ink;
+    animate ink { duration: View.ease(220ms); }
+}
+
+component Caption inherits Rectangle {
+    in property <string> icon;
+    in property <string> name;
+    in property <bool> close;
+    in property <bool> over: touch.has-hover;
+    callback clicked;
+    width: 46px; height: 36px;
+    background: !over ? transparent : close ? #C42B1C : Theme.hover;
+    accessible-role: button; accessible-label: name; accessible-action-default => { root.clicked(); }
+    Path { width: 10px; height: 10px; viewbox-width: 10; viewbox-height: 10; commands: root.icon; stroke: root.over && root.close ? white : Theme.ink; stroke-width: 1px; }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component App inherits Window {
+    title: "Rango";
+    preferred-width: 1180px; preferred-height: 760px; min-width: 980px; min-height: 600px;
+    background: Theme.paper;
+    default-font-family: "Schibsted Grotesk"; default-font-size: 14px;
+
+    in property <bool> max-over;
+    in property <bool> zoomed;
+    // Zones du haut où la fenêtre ne se tire pas : les onglets, puis les dossiers exclus.
+    out property <length> nav-from: head.visible ? head.x + nav.x + t0.x : 0px;
+    out property <length> nav-to: head.visible ? head.x + nav.x + t4.x + t4.width : 0px;
+    out property <length> ex-from: head.visible ? head.x + ex.x : 0px;
+    out property <length> ex-to: head.visible ? head.x + ex.x + ex.width : 0px;
+    public function refocus() { page-keys.focus(); }
+    callback minimize(); callback maximize(); callback leave();
+    property <float> night <=> Theme.night;
+    property <bool> dark: Theme.dark;
+    changed dark => { self.night = self.dark ? 1 : 0; }
+    init => { self.night = self.dark ? 1 : 0; View.side = self.side; page-keys.focus(); }
+    animate night { duration: View.ease(260ms); }
+    property <length> side: max(0px, (self.width - 1180px) / 2) + 32px;
+    changed side => { View.side = self.side; }
+
+    page-keys := FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.PageDown { Wheel.push(0, -300px); return accept; }
+            if e.text == Key.PageUp { Wheel.push(0, 300px); return accept; }
+            if e.text == Key.DownArrow { Wheel.push(0, -30px); return accept; }
+            if e.text == Key.UpArrow { Wheel.push(0, 30px); return accept; }
+            if e.text == Key.Home { Wheel.set(0, 0px); return accept; }
+            if e.text == Key.End { Wheel.set(0, Wheel.room0); return accept; }
+            reject
+        }
+        Rectangle {
+            property <length> top: View.screen == 2 ? 0px : 64px;
+            Rectangle {
+                y: parent.top; width: 100%; height: parent.height - self.y; clip: true;
+                if View.screen == 0 || !View.glide: Home { width: 100%; height: 100%; }
+                if View.screen == 1: Message { width: 100%; height: 100%; }
+                if View.screen == 2: Welcome { width: 100%; height: 100%; }
+                if View.screen == 3: Big { width: 100%; height: 100%; }
+                if View.screen == 4: Clean { width: 100%; height: 100%; }
+                if View.screen == 5: Confirm { width: 100%; height: 100%; }
+                if View.screen == 6: Outcome { width: 100%; height: 100%; }
+                if View.screen == 7: Copies { width: 100%; height: 100%; }
+                if View.screen == 8: Tidy { width: 100%; height: 100%; }
+                if View.screen == 9: Journal { width: 100%; height: 100%; }
+                if View.screen == 10: Settings { width: 100%; height: 100%; }
+            }
+
+            head := Rectangle {
+                visible: View.screen != 2;
+                x: root.side; y: 0; height: 64px; width: parent.width - root.side - 162px;
+                property <length> at: View.tab == 0 ? t0.x : View.tab == 1 ? t1.x : View.tab == 2 ? t2.x : View.tab == 3 ? t3.x : View.tab == 4 ? t4.x : ex.x;
+                property <length> wide: View.tab == 0 ? t0.width : View.tab == 1 ? t1.width : View.tab == 2 ? t2.width : View.tab == 3 ? t3.width : View.tab == 4 ? t4.width : ex.width;
+                Rectangle {
+                    x: parent.at; y: 13px; width: parent.wide; height: 38px; border-radius: 8px; background: Theme.ink;
+                    animate x, width { duration: View.glide ? View.ease(280ms) : 0ms; easing: cubic-bezier(0.33, 1, 0.68, 1); }
+                }
+                nav := HorizontalLayout {
+                    x: 0; y: 13px; height: 38px; width: self.preferred-width; spacing: 4px;
+                    HorizontalLayout { spacing: 9px; padding-right: 16px;
+                        VerticalLayout { alignment: center; Logo { } }
+                        T { text: "Rango"; font-size: 21px; font-weight: 800; line: 26px; }
+                    }
+                    t0 := Tab { text: "Vue d’ensemble"; on: View.tab == 0; clicked => { View.act("aller", 0); } }
+                    t1 := Tab { text: "Nettoyer"; on: View.tab == 1; clicked => { View.act("aller", 1); } }
+                    t2 := Tab { text: "Doublons"; on: View.tab == 2; clicked => { View.act("aller", 2); } }
+                    t3 := Tab { text: "Ranger"; on: View.tab == 3; clicked => { View.act("aller", 3); } }
+                    t4 := Tab { text: "Historique"; on: View.tab == 4; clicked => { View.act("aller", 4); } }
+                }
+                ex := Tab { x: parent.width - self.width; y: 13px; width: self.min-width; text: View.excluded-label; weight: 600; outline: !self.on; on: View.tab == 5; clicked => { View.act("aller", 5); } }
+            }
+        }
+    }
+    HorizontalLayout {
+        x: parent.width - self.width; y: 0; width: 138px; height: 36px;
+        Caption { name: "Réduire"; icon: "M0 5.5H10"; clicked => { root.minimize(); } }
+        Caption { name: root.zoomed ? "Restaurer" : "Agrandir"; over: root.max-over; icon: root.zoomed ? "M.5 2.5H7.5V9.5H.5ZM2.5 2.5V.5H9.5V7.5H7.5" : "M.5 .5H9.5V9.5H.5Z"; clicked => { root.maximize(); } }
+        Caption { name: "Fermer"; close: true; icon: "M.5 .5L9.5 9.5M9.5 .5L.5 9.5"; clicked => { root.leave(); } }
+    }
+}

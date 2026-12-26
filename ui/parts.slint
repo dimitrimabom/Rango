@@ -1,0 +1,400 @@
+import { Theme, Wheel, T, Btn, Ring } from "theme.slint";
+
+export struct Box { name: string, size: string, kind: int, before: float, part: float }
+export struct Row { name: string, size: string }
+export struct Group { name: string, size: string, about: string, kind: int, rows: [Row] }
+export struct Folder { name: string, path: string, fresh: bool, gone: bool }
+export struct CleanRow { name: string, after: string, how: string, size: string, warn: string, on: bool }
+/// Un fichier que l'on ouvre d'un double-clic. `slot` désigne son aperçu, `sort` le dessin de son type.
+export struct File { name: string, note: string, size: string, slot: int, sort: int }
+export struct CopyRow { file: File, on: bool }
+export struct Exemplar { file: File, on: bool, stays: bool }
+export struct TidyRow { name: string, from: string, to: string, on: bool, open: bool, files: [File], more: string }
+export struct AskRow { file: File, choices: [string], index: int, always: bool, hint: string }
+export struct Past { when: string, title: string, detail: string, action: string }
+export struct Rule { name: string, to: string, on: bool, own: bool }
+
+export global View {
+    // 0 vue d'ensemble, 1 message ou attente, 2 premier lancement, 3 gros fichiers, 4 nettoyer, 5 confirmation, 6 bilan, 7 doublons, 8 ranger, 9 historique, 10 réglages
+    in-out property <int> screen: 1;
+    in property <int> tab; // 0 à 4, puis 5 pour les réglages
+    in property <string> excluded-label;
+    in-out property <length> side; // marge qui centre le contenu
+
+    in property <string> title;
+    in property <string> sub;
+    in property <string> link;
+    in property <string> big;
+    in property <string> label;
+
+    // Message : un bouton, ou l'étagère d'attente
+    in property <bool> waiting;
+    in property <string> button;
+    in property <bool> button-primary;
+
+    // Vue d'ensemble
+    in property <[Box]> boxes;
+    in property <[Group]> groups;
+    in property <int> most: 5; // lignes de la plus longue colonne
+    in property <string> unread;
+    in-out property <bool> up;
+    in-out property <bool> glide;
+
+    in property <[Folder]> folders;
+    in property <[Folder]> shelf;
+    in property <[File]> files;
+
+    // Nettoyer
+    in property <[CleanRow]> cleans;
+    in property <[Box]> rest-boxes; // tout sauf « À nettoyer » ; before et part sont des parts du disque
+    in property <float> stay; // ce qui reste à nettoyer, en part du disque
+    in property <float> room; // la place libre après, en part du disque
+    in property <float> free-after; // en Mo, pour le nombre qui défile
+    in property <string> all-text;
+    in property <string> go-text;
+    in property <bool> go-on;
+
+    // Bilan
+    in property <float> count-from; // en Mo ; 0 : pas de nombre qui défile
+    in property <float> count-to;
+    in property <string> warn-title;
+    in property <string> warn;
+    in property <string> note;
+    in property <string> first;
+    in property <string> second;
+
+    // Doublons
+    in property <[CopyRow]> copies;
+    in property <string> more;
+    in property <[Exemplar]> exemplars;
+    in property <string> copy-name;
+    in property <bool> keep-all;
+    in property <bool> confirm;
+
+    // Ranger
+    in property <[TidyRow]> tidies;
+    in property <[AskRow]> asks;
+    in property <string> ask-title;
+
+    in property <string> foot; // phrase du pied de page
+
+    in property <[Past]> pasts;
+    in property <string> message;
+
+    in property <int> theme;
+    in property <[Rule]> rules;
+    in property <bool> protect;
+    in property <string> index-note;
+
+    in property <[image]> pics;
+    callback want(int);              // demande l'aperçu d'un fichier visible
+    callback act(string, int);       // une action et son numéro de ligne
+    pure callback size(float) -> string;  // une taille en Mo, écrite en français
+    public pure function ease(ms: duration) -> duration { Theme.still ? 0ms : ms }
+}
+
+// ---- Page qui défile ----
+
+export component Area inherits Rectangle {
+    in property <int> id;
+    in property <length> content-height;
+    property <length> room: max(0px, content-height - self.height);
+    property <length> at: min(room, id == 0 ? Wheel.y0 : Wheel.y1);
+    clip: true;
+    function tell() {
+        if root.id == 0 { Wheel.room0 = root.room; Wheel.top0 = root.absolute-position.y; Wheel.high0 = root.height; }
+        else { Wheel.room1 = root.room; Wheel.top1 = root.absolute-position.y; Wheel.high1 = root.height; Wheel.split = root.absolute-position.x; }
+    }
+    property <Point> where: self.absolute-position;
+    changed where => { root.tell(); }
+    changed room => { root.tell(); }
+    changed height => { root.tell(); }
+    init => { root.tell(); }
+    TouchArea {
+        x: 0; y: -root.at; width: 100%; height: max(root.content-height, root.height);
+        scroll-event(e) => { Wheel.push(root.id, e.delta-y); accept }
+        @children
+    }
+    if root.room > 0: Rectangle {
+        x: parent.width - 9px; width: 6px; border-radius: 3px; background: Theme.handle;
+        height: max(30px, root.height * (root.height / root.content-height));
+        y: (root.height - self.height) * (root.at / root.room);
+        TouchArea { x: -3px; width: 12px;
+            moved => { if self.pressed { Wheel.set(root.id, max(0px, min(root.room, root.at + (self.mouse-y - self.pressed-y) * (root.room / (root.height - parent.height))))); } }
+        }
+    }
+}
+
+/// Le bandeau bleu : titre, phrase, et parfois un grand nombre à droite.
+export component Hero inherits Rectangle {
+    in property <float> mega: -1; // un nombre qui défile, à la place de View.big
+    background: Theme.sky;
+    vertical-stretch: 0;
+    VerticalLayout {
+        padding-left: View.side; padding-right: View.side; padding-top: 22px; padding-bottom: 26px; spacing: 20px; alignment: start;
+        HorizontalLayout {
+            spacing: 34px;
+            VerticalLayout {
+                alignment: start; spacing: 6px; horizontal-stretch: 1;
+                T { text: View.title; font-size: 28px; font-weight: 800; line: 34px; wrap: word-wrap; }
+                if View.link == "": T { text: View.sub; wrap: word-wrap; }
+                if View.link != "": HorizontalLayout {
+                    alignment: start; spacing: 5px;
+                    T { text: View.sub; }
+                    Rectangle {
+                        accessible-role: button; accessible-label: View.link; accessible-action-default => { View.act("lien", 0); }
+                        HorizontalLayout { T { text: View.link; font-weight: 600; } }
+                        Rectangle { y: 18px; height: 1.5px; background: Theme.ink; }
+                        if keys.has-focus: Ring { }
+                        keys := FocusScope { focus-on-click: false; key-pressed(e) => { if e.text == " " || e.text == Key.Return { View.act("lien", 0); return accept; } reject } }
+                        TouchArea { mouse-cursor: pointer; clicked => { View.act("lien", 0); } }
+                    }
+                }
+            }
+            if View.big != "" || root.mega >= 0: VerticalLayout {
+                alignment: start; spacing: 4px; horizontal-stretch: 0;
+                T { text: root.mega >= 0 ? View.size(root.mega) : View.big; font-size: 32px; font-weight: 800; line: 36px; horizontal-alignment: right; }
+                T { text: View.label; horizontal-alignment: right; }
+            }
+        }
+        @children
+    }
+}
+
+export component Foot inherits Rectangle {
+    background: Theme.soft;
+    vertical-stretch: 0;
+    Rectangle { y: 0; height: 1px; background: Theme.line; }
+    HorizontalLayout {
+        padding-left: View.side; padding-right: View.side; padding-top: 14px; padding-bottom: 14px; spacing: 28px;
+        T { text: View.foot; color: Theme.grey; wrap: word-wrap; horizontal-stretch: 1; min-width: 0px; }
+        VerticalLayout { alignment: center; horizontal-stretch: 0; HorizontalLayout { spacing: 10px; @children } }
+    }
+}
+
+export component Plank inherits Rectangle { height: 10px; border-radius: 2px; background: Theme.ink; }
+export component Rule2 inherits Rectangle { height: 2px; background: Theme.ink; vertical-stretch: 0; }
+export component Thin inherits Rectangle { height: 1px; background: Theme.line; vertical-stretch: 0; }
+export component H2 inherits T { font-size: 18px; font-weight: 700; line: 23px; }
+export component P inherits T { color: Theme.grey; wrap: word-wrap; }
+
+export component Hatch inherits Rectangle {
+    background: Theme.hatch; border-top-left-radius: 7px; border-top-right-radius: 7px; clip: true;
+    Image { width: 100%; height: 100%; source: @image-url("rayures.svg"); colorize: Theme.stripe; horizontal-tiling: repeat; vertical-tiling: repeat; image-rendering: smooth; }
+}
+
+export component BoxOf inherits Rectangle {
+    in property <Box> data;
+    property <bool> tight: self.width < 80px;
+    border-top-left-radius: 7px; border-top-right-radius: 7px;
+    background: Theme.of(data.kind);
+    clip: true;
+    accessible-role: text;
+    accessible-label: "\{data.name} : \{data.size}";
+    if data.kind == 3: Image { width: 100%; height: 100%; source: @image-url("rayures.svg"); colorize: Theme.stripe; horizontal-tiling: repeat; vertical-tiling: repeat; image-rendering: smooth; }
+    if root.width >= 60px && data.name != "": Rectangle {
+        x: root.tight ? 3px : 5px; y: 10px; width: parent.width - 2 * self.x;
+        height: words.preferred-height + 10px;
+        border-radius: 4px; background: Theme.paper;
+        words := VerticalLayout {
+            x: root.tight ? 3px : 6px; y: 5px; width: parent.width - self.x - (root.tight ? 0px : 6px); height: self.preferred-height;
+            T { text: root.data.name; font-size: 13px; font-weight: 600; line: 16.5px; wrap: word-wrap; }
+            T { text: root.data.size; font-size: root.tight ? 13px : 14px; font-weight: 800; line: 18px; }
+        }
+    }
+    if root.width >= 34px && data.name != "": Rectangle { y: parent.height - 30px; width: 20px; height: 20px; border-radius: 10px; background: Theme.knob; opacity: 0.28; }
+    Tooltip { text: @markdown("\{root.data.name} : \{root.data.size}"); }
+}
+
+/// L'étagère d'attente : elle se remplit puis se vide, tant que Rango lit.
+export component Waiting inherits Rectangle {
+    height: 142px;
+    vertical-stretch: 0;
+    property <[float]> parts: [1.2, 1.7, 1.4, 1, 1.9, 0.8, 1.3];
+    property <[float]> before: [0, 1.2, 2.9, 4.3, 5.3, 7.2, 8.0];
+    property <[int]> kinds: [0, 1, 2, 1, 2, 0, 2];
+    pure function soft(t: float) -> float { 1 - pow(1 - clamp(t, 0, 1), 5) }
+    pure function fall(t: float) -> float { pow(clamp(t, 0, 1), 3) }
+    property <float> clock: Theme.still ? 1.9 : mod(animation-tick() / 1s, 3.4);
+    Rectangle {
+        x: 10px; y: 0; width: parent.width - 20px; height: 132px; clip: true;
+        for p[i] in root.parts: Rectangle {
+            x: (parent.width - 24px) * root.before[i] / 9.3 + 4px * i; width: (parent.width - 24px) * p / 9.3; height: 132px;
+            y: 132px * (1 - root.soft((root.clock - i * 0.17) / 0.75) + root.fall((root.clock - 2.5 - i * 0.07) / 0.42));
+            border-top-left-radius: 7px; border-top-right-radius: 7px; background: Theme.of(root.kinds[i]);
+        }
+    }
+    Plank { x: 0; y: 132px; width: 100%; }
+}
+
+// ---- Cases, choix, étiquettes ----
+
+export component Check inherits Rectangle {
+    in property <bool> on;
+    in property <string> text;
+    in property <string> spoken: text;
+    in property <int> weight: 400;
+    callback toggled;
+    height: 38px;
+    min-width: 20px + (text == "" ? 0px : 12px + word.preferred-width);
+    horizontal-stretch: 0;
+    accessible-role: checkbox; accessible-label: spoken; accessible-checkable: true; accessible-checked: on;
+    accessible-action-default => { root.toggled(); }
+    Rectangle {
+        x: 0; width: 20px; height: 20px; border-radius: 3px; border-width: 1.5px;
+        border-color: root.on ? Theme.ink : Theme.grey; background: root.on ? Theme.ink : Theme.paper;
+        Path {
+            width: 20px; height: 20px; viewbox-width: 22; viewbox-height: 22; commands: "M5.5 11.3L9.2 15L16 7"; stroke: Theme.on-ink; stroke-width: 2.3px;
+            property <float> shown: root.on ? 1 : 0;
+            opacity: shown > 0.01 ? 1 : 0; transform-scale: root.on ? 0.3 + 0.7 * shown : 1;
+            animate shown { duration: Theme.still || !root.on ? 0ms : 200ms; easing: ease-out-back; }
+        }
+    }
+    word := T { x: 32px; width: parent.width - 32px; text: root.text; font-weight: root.weight; overflow: elide; }
+    if keys.has-focus: Ring { x: 0; width: root.text == "" ? 20px : root.min-width; radius: 8px; }
+    keys := FocusScope { focus-on-click: false;
+        changed has-focus => { if self.has-focus { Wheel.reveal(root.absolute-position, root.height); } }
+        key-pressed(e) => { if e.text == " " { root.toggled(); return accept; } reject }
+    }
+    TouchArea { width: root.min-width; mouse-cursor: pointer; clicked => { root.toggled(); } }
+}
+
+export component Tag inherits Rectangle {
+    in property <string> text;
+    in property <color> tint;
+    background: tint; border-radius: 5px; height: 24px; width: word.preferred-width + 16px; horizontal-stretch: 0;
+    word := T { text: root.text; font-size: 13px; font-weight: 600; line: 18px; }
+}
+
+component Choice inherits Rectangle {
+    in property <string> text;
+    in property <bool> hot;
+    callback over; callback clicked;
+    height: 34px; border-radius: 5px; background: hot ? Theme.sky : transparent;
+    accessible-role: list-item; accessible-label: text; accessible-action-default => { root.clicked(); }
+    T { x: 9px; width: parent.width - 18px; text: root.text; font-weight: 600; overflow: elide; }
+    TouchArea { mouse-cursor: pointer; changed has-hover => { if self.has-hover { root.over(); } } clicked => { root.clicked(); } }
+}
+
+/// Une liste où l'on choisit une ligne.
+export component Pick inherits Rectangle {
+    in property <[string]> choices;
+    in property <int> index;
+    in property <string> spoken;
+    callback picked(int);
+    property <int> hot;
+    height: 38px; vertical-stretch: 0;
+    accessible-role: combobox; accessible-label: spoken; accessible-value: choices[index]; accessible-action-default => { root.open(); }
+    function open() { root.hot = root.index; menu.show(); }
+    Rectangle { border-radius: 8px; border-width: 2px; border-color: Theme.ink; background: Theme.paper; }
+    T { x: 12px; width: parent.width - 42px; text: root.choices[root.index]; font-weight: 600; overflow: elide; }
+    Path { x: parent.width - 23px; width: 10px; height: 5px; viewbox-width: 10; viewbox-height: 5; commands: "M0 0L5 5L10 0"; stroke: Theme.ink; stroke-width: 2px; }
+    if keys.has-focus: Ring { }
+    keys := FocusScope { focus-on-click: false;
+        changed has-focus => { if self.has-focus { Wheel.reveal(root.absolute-position, root.height); } }
+        key-pressed(e) => { if e.text == " " || e.text == Key.Return || e.text == Key.DownArrow { root.open(); return accept; } reject }
+    }
+    TouchArea { mouse-cursor: pointer; clicked => { root.open(); } }
+    menu := PopupWindow {
+        x: 0; y: root.height + 4px; width: root.width; height: root.choices.length * 34px + 12px;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.paper; border-radius: 8px; border-width: 2px; border-color: Theme.ink;
+            nav := FocusScope {
+                init => { self.focus(); }
+                key-pressed(e) => {
+                    if e.text == Key.DownArrow { root.hot = min(root.choices.length - 1, root.hot + 1); return accept; }
+                    if e.text == Key.UpArrow { root.hot = max(0, root.hot - 1); return accept; }
+                    if e.text == Key.Return || e.text == " " { menu.close(); root.picked(root.hot); return accept; }
+                    if e.text == Key.Escape { menu.close(); return accept; }
+                    reject
+                }
+            }
+            for c[i] in root.choices: Choice { x: 6px; y: 6px + i * 34px; width: parent.width - 12px; text: c; hot: root.hot == i; over => { root.hot = i; } clicked => { menu.close(); root.picked(i); } }
+        }
+    }
+}
+
+// ---- Fichiers ----
+
+/// L'aperçu : le dessin du type tout de suite, puis la vraie image quand Windows l'a trouvée.
+export component Thumb inherits Rectangle {
+    in property <File> file;
+    in property <length> size: 42px;
+    width: size; height: size; horizontal-stretch: 0;
+    property <image> pic: View.pics[file.slot];
+    property <bool> ready: pic.width > 0;
+    property <bool> seen: self.absolute-position.y > -200px && self.absolute-position.y < 2400px;
+    function ask() { if root.seen && !root.ready { View.want(root.file.slot); } }
+    changed seen => { root.ask(); }
+    changed file => { root.ask(); }
+    init => { root.ask(); }
+    Rectangle { border-radius: 6px; background: Theme.soft; }
+    if !root.ready: Path {
+        width: root.size * 0.44; height: root.size * 0.44; viewbox-width: 24; viewbox-height: 24; fill: Theme.ink; fill-rule: evenodd;
+        commands: root.file.sort == 1 ? "M9 18.2A2.9 2.9 0 1 1 7 15.5V5.2L19 3V15.8A2.9 2.9 0 1 1 17 13.1V7.4L9 8.9Z"
+            : root.file.sort == 2 ? "M3 4H21V20H3ZM5 6V15.2L9 11L12.5 14.6L15 12.2L19 16.2V6ZM15.6 7.6A1.6 1.6 0 1 0 15.6 10.8A1.6 1.6 0 1 0 15.6 7.6Z"
+            : root.file.sort == 3 ? "M7 4.5L19.5 12L7 19.5Z"
+            : root.file.sort == 4 ? "M10.5 3H13.5V10.5H17.5L12 16L6.5 10.5H10.5ZM4 15H6.3V18.7H17.7V15H20V21H4Z"
+            : root.file.sort == 5 ? "M3 4H21V9H20V20H4V9H3ZM5 6V7.4H19V6ZM9 11V13.2H15V11Z"
+            : "M5 2.5H14.5L19 7V21.5H5ZM8 10V11.8H16V10ZM8 13.4V15.2H16V13.4ZM8 16.8V18.6H13V16.8Z";
+    }
+    if root.ready: Image {
+        source: root.pic; image-rendering: smooth;
+        width: root.size * (root.file.sort == 4 ? 0.76 : 1); height: self.width;
+        opacity: 0; init => { self.opacity = 1; } animate opacity { duration: View.ease(180ms); }
+        if root.file.sort == 3: Rectangle {
+            width: root.size * 0.42; height: self.width; border-radius: self.width / 2; background: #14213DB3;
+            Path { x: parent.width * 0.32; width: parent.width * 0.44; height: parent.width * 0.48; commands: "M7 4.5L19.5 12L7 19.5Z"; fill: white; }
+        }
+    }
+}
+
+/// Aperçu, nom et détail. Un double-clic ou Entrée ouvre le fichier.
+export component Openable inherits Rectangle {
+    in property <File> file;
+    in property <int> weight: 700;
+    in property <length> size: 42px;
+    in property <bool> focusable: true;
+    callback opened; callback clicked;
+    horizontal-stretch: 1; preferred-width: 0px; min-width: 0px;
+    accessible-role: button; accessible-label: "\{file.name}, Entrée pour ouvrir"; accessible-action-default => { root.opened(); }
+    HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout { alignment: center; horizontal-stretch: 0; Thumb { file: root.file; size: root.size; } }
+        VerticalLayout {
+            alignment: center; horizontal-stretch: 1;
+            T { text: root.file.name; font-weight: root.weight; overflow: elide; line: 21px; min-width: 0px; }
+            if root.file.note != "": T { text: root.file.note; font-size: 13px; color: Theme.grey; line: 19px; overflow: elide; min-width: 0px; }
+        }
+    }
+    if keys.has-focus: Ring { }
+    keys := FocusScope { focus-on-click: false; enabled: root.focusable;
+        changed has-focus => { if self.has-focus { Wheel.reveal(root.absolute-position, root.height); } }
+        key-pressed(e) => { if e.text == Key.Return { root.opened(); return accept; } reject }
+    }
+    TouchArea { clicked => { root.clicked(); } double-clicked => { root.opened(); } }
+    Tooltip { text: @markdown("Double-cliquez pour ouvrir"); }
+}
+
+/// Une ligne « nom, dossier, Retirer » qui s'ouvre et se referme.
+export component FolderRow inherits Rectangle {
+    in property <Folder> data;
+    in property <bool> swatch;
+    callback removed;
+    property <float> open: data.fresh && !Theme.still ? 0 : 1;
+    init => { if self.open == 0 { self.open = 1; } }
+    changed data => { if self.data.gone { self.open = 0; } }
+    animate open { duration: View.ease(240ms); easing: cubic-bezier(0.33, 1, 0.68, 1); }
+    height: body.preferred-height * open; opacity: open; clip: open < 1; vertical-stretch: 0;
+    body := HorizontalLayout {
+        y: 0; height: self.preferred-height; padding-top: 12px; padding-bottom: 12px; spacing: 14px;
+        if root.swatch: VerticalLayout { alignment: center; horizontal-stretch: 0; Hatch { width: 26px; height: 31px; border-top-left-radius: 4px; border-top-right-radius: 4px; } }
+        VerticalLayout { alignment: center; horizontal-stretch: 1;
+            T { text: root.data.name; font-weight: 700; line: 21px; overflow: elide; min-width: 0px; }
+            T { text: root.data.path; font-size: 13px; color: Theme.grey; line: 19px; wrap: word-wrap; min-width: 0px; }
+        }
+        VerticalLayout { alignment: center; horizontal-stretch: 0; Btn { soft: true; text: "Retirer"; spoken: "Retirer \{root.data.name}"; clicked => { root.removed(); } } }
+    }
+    Thin { y: parent.height - 1px; width: 100%; }
+}

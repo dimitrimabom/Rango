@@ -1,0 +1,10 @@
+name: Une idée
+description: Ce qui manque ou pourrait être mieux
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idee
+    attributes:
+      label: Que voudriez-vous voir dans Rango ?
+    validations:
+      required: true

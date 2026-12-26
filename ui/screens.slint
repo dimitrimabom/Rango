@@ -1,0 +1,505 @@
+import { AboutSlint } from "std-widgets.slint";
+import { Theme, Wheel, T, Logo, Btn, Ring } from "theme.slint";
+import { View, Area, Hero, Foot, Plank, Rule2, Thin, H2, P, Hatch, BoxOf, Waiting, Check, Tag, Pick, Thumb, Openable, FolderRow, Box, Group, CleanRow, CopyRow, Exemplar, TidyRow, AskRow, Past, Rule } from "parts.slint";
+
+/// Un écran apparaît en douceur, en montant un peu.
+component Screen inherits Rectangle {
+    property <float> shown: 0;
+    init => { self.shown = 1; }
+    animate shown { duration: View.ease(280ms); easing: cubic-bezier(0.33, 1, 0.68, 1); }
+    inner := Rectangle { y: (1 - root.shown) * 12px; width: 100%; height: 100%; opacity: root.shown; @children }
+}
+
+/// Une page : ce qui défile, puis un pied qui reste visible.
+component Page inherits Screen {
+    in property <bool> foot;
+    in property <length> pad-top: 28px;
+    in property <length> pad-bottom: 28px;
+    area := Area {
+        id: 0; x: 0; y: 0; width: 100%; height: parent.height;
+        content-height: body.preferred-height;
+        body := VerticalLayout { x: 0; y: 0; width: 100%; height: self.preferred-height; alignment: start; @children }
+    }
+}
+
+component Head inherits HorizontalLayout {
+    in property <[string]> names;
+    in property <[float]> parts;
+    in property <bool> numbers: true;
+    padding-left: 10px; padding-right: 10px; padding-bottom: 12px; spacing: 21px;
+    for n[i] in names: T { text: n; font-size: 13px; font-weight: 600; line: 18px; color: Theme.grey; horizontal-stretch: root.parts[i]; preferred-width: 0px; min-width: 0px; horizontal-alignment: root.numbers && i == root.names.length - 1 ? right : left; }
+}
+
+component Cell inherits VerticalLayout { alignment: center; preferred-width: 0px; min-width: 0px; }
+
+// ---- Vue d'ensemble ----
+
+component GroupOf inherits Rectangle {
+    in property <Group> data;
+    in property <duration> wait;
+    Rectangle {
+        y: View.up || Theme.still ? 0px : 18px;
+        opacity: View.up || Theme.still ? 1 : 0;
+        states [ in-place when View.up: { y: 0px; opacity: 1; in { animate y { delay: root.wait; duration: View.ease(300ms); easing: cubic-bezier(0.33, 1, 0.68, 1); } animate opacity { delay: root.wait; duration: View.ease(240ms); easing: cubic-bezier(0.33, 1, 0.68, 1); } } } ]
+        width: 100%; height: 100%;
+        Rectangle { x: 0; y: 0; width: 22px; height: 27px; border-top-left-radius: 4px; border-top-right-radius: 4px; background: Theme.of(root.data.kind); }
+        T { x: 33px; y: 0; height: 27px; text: root.data.name; font-size: 18px; font-weight: 700; line: 23px; }
+        T { x: parent.width - self.width; y: 0; height: 27px; text: root.data.size; font-size: 20px; font-weight: 800; line: 25px; }
+        T { x: 0; y: 38px; width: 100%; height: 42px; line: 21px; text: root.data.about; color: Theme.grey; wrap: word-wrap; vertical-alignment: top; }
+        Rectangle { x: 0; y: 92px; width: 100%; height: 2px; background: Theme.ink; }
+        for r[i] in root.data.rows: Rectangle {
+            x: 0; y: 94px + i * 39px; width: 100%; height: 39px;
+            T { x: 0; y: 8px; width: parent.width - amount.width - 16px; text: r.name; overflow: elide; }
+            amount := T { x: parent.width - self.width; y: 8px; text: r.size; font-weight: 700; }
+            Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+        }
+        @children
+    }
+}
+
+export component Home inherits Rectangle {
+    Area {
+        id: 0; x: 0; y: 0; width: 100%; height: 100%;
+        content-height: body.preferred-height;
+        body := VerticalLayout {
+            x: 0; y: 0; width: 100%; height: self.preferred-height; alignment: start;
+            Hero {
+                Rectangle {
+                    height: 142px;
+                    // Les boîtes montent de derrière la planche.
+                    shelf := Rectangle {
+                        x: 10px; y: 0; width: parent.width - 20px; height: 132px; clip: true;
+                        property <length> span: self.width - 4px * View.boxes.length;
+                        for b[i] in View.boxes: BoxOf {
+                            data: b;
+                            x: shelf.span * b.before + 4px * i;
+                            width: shelf.span * b.part; height: 132px;
+                            y: Theme.still ? 0px : 132px;
+                            states [ risen when View.up: { y: 0px; in { animate y { delay: 120ms + 70ms * i; duration: View.ease(700ms); easing: ease-out-quint; } } } ]
+                        }
+                    }
+                    // La toute première image dessine tout, caché : les programmes graphiques sont prêts avant le mouvement.
+                    if !View.glide: Rectangle { x: 0; y: -6px; height: 138px; background: Theme.sky; }
+                    Plank { x: 0; y: 132px; width: 100%; }
+                }
+            }
+            HorizontalLayout {
+                padding-left: View.side; padding-right: View.side; padding-top: 28px; padding-bottom: 32px; spacing: 40px;
+                for g[i] in View.groups: GroupOf {
+                    data: g; wait: 70ms * (i + 1);
+                    height: 94px + View.most * 39px + 56px; horizontal-stretch: 1; preferred-width: 0px; min-width: 0px;
+                    if i == 0: Btn { x: 0; y: parent.height - self.height; width: self.min-width; text: "Choisir quoi nettoyer"; primary: true; clicked => { View.act("aller", 1); } }
+                    if i == 1: Btn { x: 0; y: parent.height - self.height; width: self.min-width; text: "Voir ces fichiers"; clicked => { View.act("gros", 0); } }
+                    if i == 2: T { x: 0; y: parent.height - self.height; width: 100%; text: View.unread; font-size: 13px; line: 20px; color: Theme.grey; wrap: word-wrap; }
+                }
+            }
+        }
+    }
+    if !View.glide: Rectangle { y: 272px; height: parent.height - 272px; background: Theme.paper; }
+}
+
+export component Big inherits Page {
+    Hero { }
+    VerticalLayout {
+        padding-left: View.side; padding-right: View.side; padding-top: 22px; padding-bottom: 32px;
+        Rule2 { }
+        for f[i] in View.files: Rectangle {
+            height: 63px;
+            HorizontalLayout {
+                padding-top: 10px; padding-bottom: 11px; spacing: 21px;
+                Openable { file: f; opened => { View.act("ouvrir-gros", i); } }
+                T { text: f.size; font-weight: 700; horizontal-stretch: 0; }
+                VerticalLayout { alignment: center; horizontal-stretch: 0; Btn { soft: true; text: "Ouvrir le dossier"; spoken: "Ouvrir le dossier de \{f.name}"; clicked => { View.act("dossier", i); } } }
+            }
+            Thin { y: parent.height - 1px; }
+        }
+        Rectangle { height: 21px; }
+        HorizontalLayout { alignment: start; Btn { text: "Revenir à la vue d’ensemble"; clicked => { View.act("aller", 0); } } }
+    }
+}
+
+// ---- Message et attente ----
+
+export component Message inherits Screen {
+    background: Theme.paper;
+    VerticalLayout {
+        alignment: start;
+        Hero {
+            if View.button != "": HorizontalLayout { alignment: start; Btn { text: View.button; primary: View.button-primary; clicked => { View.act("bouton", 0); } } }
+            if View.waiting: Waiting { }
+        }
+    }
+}
+
+// ---- Premier lancement ----
+
+export component Welcome inherits Screen {
+    left := Rectangle {
+        x: 0; y: 0; width: parent.width / 2.23; height: 100%; background: Theme.sky;
+        HorizontalLayout { x: 34px; y: 34px; width: self.preferred-width; height: 36px; spacing: 13px; Logo { size: 36px; } T { text: "Rango"; font-size: 25px; font-weight: 800; line: 32px; } }
+        VerticalLayout {
+            x: 34px; width: parent.width - 68px; y: (parent.height - self.height) / 2 - 20px; height: self.preferred-height; spacing: 12px;
+            T { text: "Quels dossiers Rango ne doit-il pas toucher\u{a0}?"; font-size: 34px; font-weight: 800; line: 40px; wrap: word-wrap; }
+            T { text: "Un dossier exclu n’est jamais ouvert\u{a0}: ni analysé, ni nettoyé, ni rangé. Ses sous-dossiers non plus."; font-size: 15px; line: 23px; wrap: word-wrap; }
+        }
+        ground := Rectangle {
+            x: 44px; y: parent.height - 152px; width: parent.width - 88px; height: 108px; clip: true;
+            property <length> each: min(118px, (self.width - 10px) / 3);
+            for f[i] in View.shelf: Rectangle {
+                x: i * (ground.each + 5px); width: ground.each; height: 108px;
+                animate x { duration: View.ease(300ms); easing: cubic-bezier(0.33, 1, 0.68, 1); }
+                property <float> down: f.fresh && !Theme.still ? 1 : 0;
+                property <bool> gone: f.gone;
+                init => { if self.down == 1 { self.down = 0; } }
+                changed gone => { if self.gone { self.down = 1; } }
+                animate down { duration: View.ease(f.gone ? 280ms : 700ms); easing: f.gone ? cubic-bezier(0.32, 0, 0.67, 0) : ease-out-quint; }
+                Hatch {
+                    y: parent.down * 108px; width: 100%; height: 108px;
+                    Rectangle { x: 7px; y: 9px; width: parent.width - 14px; height: 29px; border-radius: 4px; background: Theme.paper; T { x: 7px; width: parent.width - 14px; text: f.name; font-size: 13px; font-weight: 600; line: 18px; overflow: elide; } }
+                }
+            }
+        }
+        Plank { x: 34px; y: parent.height - 44px; width: parent.width - 68px; }
+    }
+    VerticalLayout {
+        x: left.width; y: 0; width: parent.width - left.width; height: 100%;
+        padding-left: 36px; padding-right: 36px; padding-top: 64px; padding-bottom: 36px; spacing: 20px;
+        HorizontalLayout { spacing: 10px; vertical-stretch: 0; H2 { text: "Dossiers exclus"; horizontal-stretch: 1; } Btn { fixed: true; text: "Ajouter un dossier"; clicked => { View.act("ajouter", 0); } } }
+        Area {
+            id: 0; vertical-stretch: 1; content-height: list.preferred-height;
+            list := VerticalLayout {
+                x: 0; y: 0; width: 100%; height: self.preferred-height; alignment: start;
+                for f[i] in View.folders: FolderRow { data: f; removed => { View.act("retirer", i); } }
+                if View.folders.length == 0: P { text: "Aucun dossier exclu. Rango analysera tous vos dossiers personnels."; }
+                Rectangle { height: 20px; }
+                P { text: "Vous pouvez aussi glisser un dossier ici, et changer cette liste plus tard dans les réglages."; }
+            }
+        }
+        VerticalLayout {
+            spacing: 20px; vertical-stretch: 0;
+            Thin { }
+            HorizontalLayout { spacing: 14px; P { text: "L’analyse ne modifie rien. Les dossiers de Windows sont toujours protégés."; horizontal-stretch: 1; min-width: 0px; } VerticalLayout { alignment: center; horizontal-stretch: 0; Btn { fixed: true; primary: true; text: "Analyser mon ordinateur"; clicked => { View.act("analyser", 0); } } } }
+        }
+    }
+}
+
+// ---- Nettoyer ----
+
+export component Clean inherits Screen {
+    VerticalLayout {
+        Area {
+            id: 0; vertical-stretch: 1; content-height: body.preferred-height;
+            body := VerticalLayout {
+                x: 0; y: 0; width: 100%; height: self.preferred-height; alignment: start;
+                Hero {
+                    // Le grand nombre défile jusqu'à sa nouvelle valeur.
+                    mega: View.free-after;
+                    animate mega { duration: View.ease(350ms); easing: cubic-bezier(0.33, 1, 0.68, 1); }
+                    Rectangle {
+                        height: 142px;
+                        shelf := Rectangle {
+                            x: 10px; y: 0; width: parent.width - 20px; height: 132px; clip: true;
+                            property <float> stay: View.stay;
+                            property <float> room: View.room;
+                            animate stay, room { duration: View.ease(350ms); easing: cubic-bezier(0.33, 1, 0.68, 1); }
+                            property <length> span: self.width - 4px * (View.rest-boxes.length + 1);
+                            property <length> first: self.span * self.stay;
+                            property <length> from: first + min(4px, first);
+                            Rectangle { x: 0; width: shelf.first; height: 132px; border-top-left-radius: 7px; border-top-right-radius: 7px; background: Theme.orange; }
+                            for b[i] in View.rest-boxes: BoxOf { data: b; x: shelf.from + shelf.span * b.before + 4px * i; width: shelf.span * b.part; height: 132px; }
+                            free := Rectangle {
+                                width: shelf.span * shelf.room; x: parent.width - self.width; height: 132px;
+                                if self.width > 16px: Path {
+                                    x: 0; y: 0; width: 100%; height: 100%; viewbox-width: self.width / 1px; viewbox-height: self.height / 1px; stroke: Theme.ink; stroke-width: 2px; stroke-dash-array: [8px, 6px];
+                                    MoveTo { x: 1; y: 132; } LineTo { x: 1; y: 8; } ArcTo { x: 8; y: 1; radius-x: 7; radius-y: 7; sweep: true; } LineTo { x: free.width / 1px - 8; y: 1; } ArcTo { x: free.width / 1px - 1; y: 8; radius-x: 7; radius-y: 7; sweep: true; } LineTo { x: free.width / 1px - 1; y: 132; }
+                                }
+                                if self.width >= 56px: T { width: parent.width - 8px; text: "Place libre"; font-weight: 700; wrap: word-wrap; horizontal-alignment: center; }
+                            }
+                        }
+                        Plank { x: 0; y: 132px; width: 100%; }
+                    }
+                }
+                VerticalLayout {
+                    padding-left: View.side; padding-right: View.side; padding-top: 24px; padding-bottom: 24px;
+                    Head { names: ["Quoi", "Ce qui se passe ensuite", "Taille"]; parts: [38, 40, 22]; }
+                    Thin { }
+                    for r[i] in View.cleans: VerticalLayout {
+                        HorizontalLayout {
+                            padding-left: 10px; padding-right: 10px; padding-top: 12px; padding-bottom: 12px; spacing: 21px;
+                            Cell { horizontal-stretch: 38; Check { on: r.on; text: r.name; weight: 700; spoken: "\{r.name}, \{r.size}"; toggled => { View.act("cocher", i); } } }
+                            Cell { horizontal-stretch: 40; spacing: 6px; T { text: r.after; line: 20px; wrap: word-wrap; } if r.warn != "": HorizontalLayout { alignment: start; Tag { text: r.warn; tint: Theme.tag-yellow; } } }
+                            Cell { horizontal-stretch: 22; T { text: r.size; font-weight: 700; horizontal-alignment: right; } }
+                        }
+                        if i < View.cleans.length - 1: Thin { }
+                    }
+                    if View.cleans.length == 0: VerticalLayout { padding-top: 12px; P { text: "Rien à nettoyer pour l’instant."; } }
+                }
+            }
+        }
+        Foot {
+            Btn { fixed: true; text: View.all-text; clicked => { View.act("tout", 0); } }
+            Btn { fixed: true; primary: true; text: View.go-text; enabled: View.go-on; clicked => { View.act("verifier", 0); } }
+        }
+    }
+}
+
+export component Confirm inherits Page {
+    Hero { }
+    VerticalLayout {
+        padding-left: View.side; padding-right: View.side; padding-top: 28px; padding-bottom: 28px;
+        Head { names: ["Quoi", "Comment", "Taille"]; parts: [45, 35, 20]; }
+        Thin { }
+        for r[i] in View.cleans: VerticalLayout {
+            HorizontalLayout {
+                padding-left: 10px; padding-right: 10px; padding-top: 12px; padding-bottom: 12px; spacing: 21px;
+                Cell { horizontal-stretch: 45; T { text: r.name; font-weight: 700; } }
+                Cell { horizontal-stretch: 35; T { text: r.how; } }
+                Cell { horizontal-stretch: 20; T { text: r.size; font-weight: 700; horizontal-alignment: right; } }
+            }
+            if i < View.cleans.length - 1: Thin { }
+        }
+        if View.note != "": VerticalLayout { padding-top: 24px; P { text: View.note; } }
+        HorizontalLayout { padding-top: 24px; spacing: 10px; alignment: start; Btn { primary: true; text: View.first; clicked => { View.act("nettoyer", 0); } } Btn { text: "Revenir au choix"; clicked => { View.act("aller", 1); } } }
+    }
+}
+
+/// Le bilan d'une action : ce qui est fait, ce qui est resté, et la suite.
+export component Outcome inherits Page {
+    property <bool> landed;
+    Hero {
+        mega: View.count-to <= 0 ? -1 : root.landed ? View.count-to : View.count-from;
+        init => { root.landed = true; }
+        animate mega { duration: View.ease(700ms); easing: cubic-bezier(0.33, 1, 0.68, 1); }
+    }
+    VerticalLayout {
+        padding-left: View.side; padding-right: View.side; padding-top: 28px; padding-bottom: 28px; spacing: 21px;
+        if View.warn-title != "": Rectangle {
+            background: Theme.notice; border-radius: 10px;
+            HorizontalLayout {
+                padding: 18px; padding-left: 21px; padding-right: 21px; spacing: 14px;
+                VerticalLayout { spacing: 4px; horizontal-stretch: 1; H2 { text: View.warn-title; wrap: word-wrap; } T { text: View.warn; wrap: word-wrap; min-width: 0px; } }
+                VerticalLayout { alignment: center; horizontal-stretch: 0; Btn { text: "Réessayer"; clicked => { View.act("reessayer", 0); } } }
+            }
+        }
+        if View.note != "": P { text: View.note; }
+        HorizontalLayout { spacing: 10px; alignment: start;
+            Btn { primary: true; text: View.first; clicked => { View.act("premier", 0); } }
+            if View.second != "": Btn { text: View.second; clicked => { View.act("second", 0); } }
+        }
+    }
+}
+
+// ---- Doublons ----
+
+component CopyItem inherits Rectangle {
+    in property <CopyRow> data;
+    callback clicked; callback opened;
+    height: 56px;
+    accessible-role: button; accessible-label: "\{data.file.name}, \{data.file.note}, \{data.file.size}"; accessible-action-default => { root.clicked(); }
+    Rectangle { border-radius: 8px; border-width: 2px; border-color: root.data.on ? Theme.ink : Theme.line; background: root.data.on ? Theme.soft : Theme.paper; }
+    Rectangle { border-radius: 8px; background: #5B7FC7; opacity: touch.has-hover ? 0.16 : 0; animate opacity { duration: View.ease(140ms); } }
+    HorizontalLayout {
+        padding-left: 12px; padding-right: 14px; spacing: 12px;
+        VerticalLayout { alignment: center; horizontal-stretch: 0; Thumb { file: root.data.file; size: 38px; } }
+        VerticalLayout { alignment: center; horizontal-stretch: 1; T { text: root.data.file.name; font-weight: 700; line: 19px; overflow: elide; min-width: 0px; } T { text: root.data.file.note; font-size: 13px; line: 18px; color: Theme.grey; } }
+        T { text: root.data.file.size; font-weight: 700; horizontal-stretch: 0; }
+    }
+    if keys.has-focus: Ring { out: 2px; radius: 9px; }
+    keys := FocusScope { focus-on-click: false;
+        changed has-focus => { if self.has-focus { Wheel.reveal(root.absolute-position, root.height); } }
+        key-pressed(e) => { if e.text == " " || e.text == Key.Return { root.clicked(); return accept; } reject }
+    }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } double-clicked => { root.opened(); } }
+}
+
+component ExemplarRow inherits Rectangle {
+    in property <Exemplar> data;
+    callback chosen; callback opened;
+    height: 54px;
+    accessible-role: radio-button; accessible-label: "Garder \{data.file.name}"; accessible-checkable: true; accessible-checked: data.on; accessible-action-default => { root.chosen(); }
+    TouchArea { mouse-cursor: pointer; clicked => { root.chosen(); } }
+    HorizontalLayout {
+        padding-top: 6px; padding-bottom: 7px; spacing: 14px;
+        VerticalLayout { alignment: center; horizontal-stretch: 0;
+            Rectangle { width: 20px; height: 20px; border-radius: 10px; border-width: 1.5px; border-color: root.data.on ? Theme.ink : Theme.grey; background: Theme.paper;
+                property <float> shown: root.data.on ? 1 : 0;
+                animate shown { duration: Theme.still || !root.data.on ? 0ms : 200ms; easing: ease-out-back; }
+                Rectangle { width: 11.5px * parent.shown; height: self.width; border-radius: self.width / 2; background: Theme.ink; }
+            }
+        }
+        Openable { file: root.data.file; weight: 600; size: 38px; focusable: false; clicked => { root.chosen(); } opened => { root.opened(); } }
+        VerticalLayout { alignment: center; horizontal-stretch: 0; Tag { text: root.data.stays ? "Gardé" : "Corbeille"; tint: root.data.stays ? Theme.tag-blue : Theme.tag-orange; } }
+    }
+    Thin { y: parent.height - 1px; }
+    if keys.has-focus: Ring { out: 0px; }
+    keys := FocusScope { focus-on-click: false;
+        changed has-focus => { if self.has-focus { Wheel.reveal(root.absolute-position, root.height); } }
+        key-pressed(e) => { if e.text == " " { root.chosen(); return accept; } if e.text == Key.Return { root.opened(); return accept; } reject }
+    }
+}
+
+export component Copies inherits Screen {
+    VerticalLayout {
+        Hero { }
+        Rectangle {
+            vertical-stretch: 1;
+            property <length> inside: self.width - 2 * View.side - 34px;
+            Area {
+                id: 0; x: View.side; y: 20px; width: parent.inside / 2.6; height: parent.height - 40px; content-height: list.preferred-height;
+                list := VerticalLayout {
+                    x: 0; y: 0; width: parent.width - (Wheel.room0 > 0px ? 14px : 0px); height: self.preferred-height; alignment: start; spacing: 6px; padding-top: 3px; padding-bottom: 3px;
+                    for c[i] in View.copies: CopyItem { data: c; clicked => { View.act("groupe", i); } opened => { View.act("ouvrir-groupe", i); } }
+                    if View.more != "": HorizontalLayout { padding-top: 6px; alignment: start; Btn { text: View.more; clicked => { View.act("suite", 0); } } }
+                }
+            }
+            Area {
+                id: 1; x: View.side + parent.inside / 2.6 + 34px; y: 20px; width: parent.inside * 1.6 / 2.6; height: parent.height - 40px; content-height: detail.preferred-height;
+                detail := VerticalLayout {
+                    x: 0; y: 0; width: parent.width - (Wheel.room1 > 0px ? 14px : 0px); height: self.preferred-height; alignment: start; spacing: 12px;
+                    H2 { text: View.copy-name; overflow: elide; min-width: 0px; }
+                    P { text: "Choisissez l’exemplaire à garder. Les autres iront à la Corbeille. Double-cliquez pour en ouvrir un."; }
+                    VerticalLayout { Rule2 { } for e[i] in View.exemplars: ExemplarRow { data: e; chosen => { View.act("garder", i); } opened => { View.act("ouvrir-exemplaire", i); } } }
+                    HorizontalLayout { alignment: start; Check { on: View.keep-all; text: "Garder tous ces exemplaires"; toggled => { View.act("tout-garder", 0); } } }
+                }
+            }
+        }
+        Foot {
+            if !View.confirm: Btn { fixed: true; primary: true; text: View.go-text; enabled: View.go-on; clicked => { View.act("copies", 0); } }
+            if View.confirm: Btn { fixed: true; text: "Annuler"; clicked => { View.act("copies-non", 0); } }
+            if View.confirm: Btn { fixed: true; primary: true; text: "Confirmer"; clicked => { View.act("copies-oui", 0); } }
+        }
+    }
+}
+
+// ---- Ranger ----
+
+component TidyItem inherits VerticalLayout {
+    in property <TidyRow> data;
+    in property <int> rank;
+    HorizontalLayout {
+        padding-left: 10px; padding-right: 10px; padding-top: 12px; padding-bottom: 12px; spacing: 21px;
+        Cell { horizontal-stretch: 34; Check { on: root.data.on; text: root.data.name; weight: 700; spoken: "\{root.data.name}, vers \{root.data.to}"; toggled => { View.act("groupe-ranger", root.rank); } } }
+        Cell { horizontal-stretch: 27; T { text: root.data.from; line: 20px; wrap: word-wrap; } }
+        Cell { horizontal-stretch: 27; T { text: root.data.to; font-weight: 600; line: 20px; wrap: word-wrap; } }
+        Cell { horizontal-stretch: 12; HorizontalLayout { alignment: end; Btn { soft: true; text: root.data.open ? "Masquer" : "Voir"; spoken: "Voir les fichiers : \{root.data.name}"; clicked => { View.act("voir", root.rank); } } } }
+    }
+    if data.open: VerticalLayout {
+        padding-left: 42px; padding-bottom: 12px; spacing: 7px;
+        for f[i] in root.data.files: Openable { file: f; weight: 400; size: 34px; height: 34px; opened => { View.act("ouvrir-ranger", root.rank * 1000 + i); } }
+        if root.data.more != "": T { text: root.data.more; font-size: 13px; color: Theme.grey; line: 21px; }
+    }
+}
+
+export component Tidy inherits Screen {
+    VerticalLayout {
+        Area {
+            id: 0; vertical-stretch: 1; content-height: body.preferred-height;
+            body := VerticalLayout {
+                x: 0; y: 0; width: 100%; height: self.preferred-height; alignment: start;
+                Hero { }
+                VerticalLayout {
+                    padding-left: View.side; padding-right: View.side; padding-top: 28px; padding-bottom: 28px; spacing: 32px;
+                    if View.tidies.length > 0: VerticalLayout {
+                        H2 { text: "Ce que Rango propose"; }
+                        Rectangle { height: 14px; }
+                        Head { numbers: false; names: ["Fichiers", "Emplacement actuel", "Nouvelle place", ""]; parts: [34, 27, 27, 12]; }
+                        Thin { }
+                        for r[i] in View.tidies: VerticalLayout { TidyItem { data: r; rank: i; } if i < View.tidies.length - 1: Thin { } }
+                    }
+                    if View.asks.length > 0: VerticalLayout {
+                        H2 { text: View.ask-title; }
+                        Rectangle { height: 7px; }
+                        P { text: "Leur nom ne suffit pas, ou vous les avez peut-être laissés là exprès. Double-cliquez pour les ouvrir."; }
+                        Rectangle { height: 14px; }
+                        Rule2 { }
+                        for a[i] in View.asks: Rectangle {
+                            height: 71px;
+                            HorizontalLayout {
+                                padding-top: 14px; padding-bottom: 14px; spacing: 17px;
+                                Openable { file: a.file; opened => { View.act("ouvrir-ask", i); } }
+                                T { text: "Ranger dans"; font-size: 13px; horizontal-stretch: 0; }
+                                VerticalLayout { alignment: center; horizontal-stretch: 0; Pick { width: 210px; choices: a.choices; index: a.index; spoken: "Ranger \{a.file.name} dans"; picked(n) => { View.act("choix", i * 100 + n); } } }
+                                VerticalLayout { alignment: center; horizontal-stretch: 0; Check { on: a.always; text: "Toujours faire ainsi"; toggled => { View.act("toujours", i); } Tooltip { text: @markdown("\{a.hint}"); } } }
+                            }
+                            Thin { y: parent.height - 1px; }
+                        }
+                    }
+                }
+            }
+        }
+        Foot { Btn { fixed: true; primary: true; text: "Ranger ces fichiers"; enabled: View.go-on; clicked => { View.act("ranger", 0); } } }
+    }
+}
+
+// ---- Historique ----
+
+export component Journal inherits Page {
+    Hero { }
+    VerticalLayout {
+        padding-left: View.side; padding-right: View.side; padding-top: 14px; padding-bottom: 32px;
+        if View.message != "": VerticalLayout { padding-top: 10px; padding-bottom: 10px; Rectangle { background: Theme.notice; border-radius: 10px; VerticalLayout { padding: 14px; padding-left: 21px; padding-right: 21px; T { text: View.message; wrap: word-wrap; } } } }
+        for p[i] in View.pasts: Rectangle {
+            HorizontalLayout {
+                padding-top: 17px; padding-bottom: 18px; spacing: 21px;
+                VerticalLayout { width: 132px; alignment: center; T { text: p.when; color: Theme.grey; } }
+                VerticalLayout { alignment: center; horizontal-stretch: 1; T { text: p.title; font-weight: 700; wrap: word-wrap; min-width: 0px; } P { text: p.detail; min-width: 0px; } }
+                VerticalLayout { alignment: center; horizontal-stretch: 0; if p.action != "": Btn { text: p.action; spoken: "\{p.action} : \{p.title}, \{p.when}"; clicked => { View.act("passe", i); } } }
+            }
+            Thin { y: parent.height - 1px; }
+        }
+        if View.pasts.length == 0: VerticalLayout { padding-top: 17px; P { text: "Rien pour l’instant."; } }
+    }
+}
+
+// ---- Réglages ----
+
+component Setting inherits Rectangle {
+    in property <string> name;
+    in property <string> about;
+    in property <length> pad: 9px;
+    vertical-stretch: 0;
+    HorizontalLayout {
+        padding-top: root.pad; padding-bottom: root.pad + 1px; spacing: 18px;
+        VerticalLayout { alignment: center; horizontal-stretch: 1; T { text: root.name; font-weight: 700; line: 21px; wrap: word-wrap; min-width: 0px; } P { text: root.about; line: 21px; min-width: 0px; } }
+        VerticalLayout { alignment: center; horizontal-stretch: 0; HorizontalLayout { spacing: 14px; @children } }
+    }
+    Thin { y: parent.height - 1px; }
+}
+
+export component Settings inherits Page {
+    VerticalLayout {
+        padding-left: View.side; padding-right: View.side; padding-top: 22px; padding-bottom: 32px; spacing: 26px;
+        HorizontalLayout { spacing: 12px; T { text: "Réglages"; font-size: 28px; font-weight: 800; line: 34px; horizontal-stretch: 1; } T { text: "Thème"; font-weight: 600; horizontal-stretch: 0; } Pick { width: 184px; choices: ["Comme Windows", "Clair", "Sombre"]; index: View.theme; spoken: "Thème"; picked(i) => { View.act("theme", i); } } }
+        HorizontalLayout {
+            spacing: 56px;
+            VerticalLayout {
+                alignment: start; horizontal-stretch: 1; preferred-width: 0px; min-width: 0px;
+                HorizontalLayout { spacing: 10px; H2 { text: "Dossiers exclus"; horizontal-stretch: 1; } Btn { primary: true; text: "Ajouter un dossier"; clicked => { View.act("ajouter", 0); } } }
+                Rectangle { height: 12px; }
+                P { text: "Jamais ouverts, sous-dossiers compris. Tout changement relance l’analyse."; }
+                Rectangle { height: 12px; }
+                Rule2 { }
+                for f[i] in View.folders: FolderRow { data: f; swatch: true; removed => { View.act("retirer", i); } }
+                if View.folders.length == 0: VerticalLayout { padding-top: 12px; P { text: "Aucun dossier exclu."; } }
+            }
+            VerticalLayout {
+                alignment: start; horizontal-stretch: 1; preferred-width: 0px; min-width: 0px;
+                H2 { text: "Règles de rangement"; height: 38px; }
+                Rectangle { height: 12px; }
+                P { text: "Les vôtres se créent quand vous cochez «\u{a0}Toujours faire ainsi\u{a0}»."; }
+                Rectangle { height: 12px; }
+                Rule2 { }
+                for r[i] in View.rules: Setting { name: r.name; about: r.to; if r.own: Btn { soft: true; text: "Retirer"; spoken: "Retirer la règle \{r.name}"; clicked => { View.act("regle-retirer", i); } } Check { on: r.on; spoken: "\{r.name} \{r.to}"; toggled => { View.act("regle", i); } } }
+            }
+        }
+        VerticalLayout {
+            H2 { text: "Sécurité"; }
+            Rectangle { height: 12px; }
+            Rule2 { }
+            Setting { pad: 12px; name: "Protéger les fichiers utilisés par un montage"; about: "Rango lit vos projets vidéo pour ne pas casser leurs liens."; Check { on: View.protect; spoken: "Protéger les fichiers utilisés par un montage"; toggled => { View.act("proteger", 0); } } }
+            Setting { pad: 12px; name: "Passer par la Corbeille"; about: "Pour tout, sauf les caches, les rendus et les fichiers temporaires."; T { text: "Toujours"; font-size: 13px; font-weight: 600; } }
+            Setting { pad: 12px; name: "Index du disque"; about: View.index-note; Btn { soft: true; text: "Refaire"; spoken: "Refaire l’index du disque"; clicked => { View.act("index", 0); } } }
+            Setting { pad: 12px; name: "À propos"; about: "Rango 0.2, écrit en Rust. Interface construite avec Slint."; AboutSlint { width: 170px; height: 100px; } }
+        }
+    }
+}
