@@ -10,5 +10,5 @@ cargo build --release --locked -j 5 --target i686-pc-windows-msvc # 32 bits (rus
 if grep -qaiE "Users.{1,2}$(basename "$moi")" target/release/rango.exe target/i686-pc-windows-msvc/release/rango.exe; then echo "Le programme contient le nom du dossier personnel" >&2; exit 1; fi
 iscc="$LOCALAPPDATA/Programs/Inno Setup 6/ISCC.exe"
 [ -f "$iscc" ] || iscc="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
-"$iscc" //Q "$(cygpath -w setup/rango.iss)"
-cd setup/Output && sha256sum Rango-Setup.exe
+for bits in "" 64 32; do "$iscc" //Q "//DBits=$bits" "$(cygpath -w setup/rango.iss)"; done
+cd setup/Output && sha256sum Rango-Setup*.exe

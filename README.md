@@ -5,9 +5,9 @@
 **Rango montre ce qui remplit votre PC Windows, le nettoie, retire les doublons et range vos fichiers.**
 Il est gratuit, en français, et ne modifie rien sans votre accord.
 
-### [⬇ Télécharger Rango pour Windows](https://github.com/dimitrimabom/Rango/releases/latest/download/Rango-Setup.exe)
+### Télécharger : [Windows 64 bits](https://github.com/dimitrimabom/Rango/releases/latest/download/Rango-Setup-64bits.exe) · [Windows 32 bits](https://github.com/dimitrimabom/Rango/releases/latest/download/Rango-Setup-32bits.exe)
 
-Windows 10 (version 1809 ou plus) ou Windows 11, en 64 ou 32 bits : l’installateur choisit tout seul. [Présentation](https://dimitrimabom.github.io/Rango/) · [Toutes les versions](https://github.com/dimitrimabom/Rango/releases)
+Windows 10 (version 1809 ou plus) ou Windows 11. La plupart des PC sont en 64 bits. Un doute ? Le [fichier pour tous les PC](https://github.com/dimitrimabom/Rango/releases/latest/download/Rango-Setup.exe) choisit tout seul. [Présentation](https://dimitrimabom.github.io/Rango/) ([English](https://dimitrimabom.github.io/Rango/?lang=en)) · [Toutes les versions](https://github.com/dimitrimabom/Rango/releases)
 
 > 🇬🇧 *Rango is a free Windows app that shows what fills your disk, cleans it, removes duplicate files and tidies loose ones. The interface is in French only for now.*
 
@@ -36,7 +36,7 @@ Il montre aussi vos fichiers les plus lourds, garde l’historique de ce qu’il
 
 ## Installer
 
-1. Téléchargez puis ouvrez `Rango-Setup.exe`. Il ne demande pas de droits d’administrateur.
+1. Téléchargez la version de votre Windows, puis ouvrez le fichier. Il ne demande pas de droits d’administrateur.
 2. Windows peut afficher « Windows a protégé votre ordinateur », car Rango est nouveau et n’a pas encore de signature payante. Cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**.
 3. Choisissez les dossiers à ne pas toucher, puis lancez l’analyse. La première prend une à quelques minutes, les suivantes quelques secondes.
 

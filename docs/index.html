@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-theme="clair">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,14 +12,21 @@
 <meta property="og:image" content="https://dimitrimabom.github.io/Rango/images/banniere.png">
 <meta property="og:locale" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
+<script>
+// avant le premier affichage : le thème choisi, sinon celui de l'appareil
+var lu=function(k){try{return localStorage.getItem(k)}catch(e){}},garde=function(k,v){try{localStorage.setItem(k,v)}catch(e){}};
+document.documentElement.dataset.theme=lu('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'sombre':'clair');
+</script>
 <link rel="icon" href="rango.svg" type="image/svg+xml">
 <style>
 @font-face{font-family:"Schibsted Grotesk";font-weight:400;src:url(polices/SchibstedGrotesk-400.ttf);font-display:swap}
 @font-face{font-family:"Schibsted Grotesk";font-weight:600;src:url(polices/SchibstedGrotesk-600.ttf);font-display:swap}
 @font-face{font-family:"Schibsted Grotesk";font-weight:800;src:url(polices/SchibstedGrotesk-800.ttf);font-display:swap}
-:root{--encre:#14213D;--ciel:#BFD9F2;--gris:#55607A;--orange:#F2672A;--jaune:#F5C52B;--bleu:#2F4B8F}
+:root{color-scheme:light;--encre:#14213D;--sur-encre:#fff;--papier:#fff;--ciel:#BFD9F2;--gris:#55607A;--trait:#D5DAE3;--bande:#14213D;--survol:#24365f;--bord:#14213d26;--orange:#F2672A;--jaune:#F5C52B;--bleu:#2F4B8F}
+[data-theme=sombre]{color-scheme:dark;--encre:#E9EEF7;--sur-encre:#14213D;--papier:#111827;--ciel:#1D2E50;--gris:#A5B1C8;--trait:#2E3A54;--bande:#1B2539;--survol:#fff;--bord:#ffffff2e;--bleu:#5B7FC7}
+[data-theme=clair] .si-sombre,[data-theme=sombre] .si-clair{display:none!important}
 *{box-sizing:border-box;margin:0}
-body{font:400 18px/1.55 "Schibsted Grotesk",system-ui,sans-serif;color:var(--encre);background:#fff}
+body{font:400 18px/1.55 "Schibsted Grotesk",system-ui,sans-serif;color:var(--encre);background:var(--papier)}
 .large{width:min(1120px,100% - 40px);margin-inline:auto}
 h1,h2{font-weight:800;letter-spacing:-.02em;line-height:1.1;text-wrap:balance}
 h1{font-size:clamp(38px,6.4vw,68px)}
@@ -32,18 +39,25 @@ img{display:block;max-width:100%;height:auto}
 .marque img{height:38px;width:38px}
 .haut h1{margin-top:clamp(40px,7vw,76px);max-width:14ch}
 .haut p{max-width:54ch;margin-top:18px;font-size:20px}
-.bouton{display:inline-block;margin-top:28px;padding:15px 26px;border-radius:10px;background:var(--encre);color:#fff;font-weight:600;font-size:19px;text-decoration:none}
-.bouton:hover{background:#24365f}
-.haut .note{font-size:16px;margin-top:12px}
-.fenetre{border-radius:12px;box-shadow:0 0 0 1px #14213d26,0 20px 46px #14213d30}
+.bouton{display:inline-block;margin-top:28px;padding:15px 26px;border-radius:10px;background:var(--encre);color:var(--sur-encre);border:2px solid var(--encre);font-weight:600;font-size:19px;text-decoration:none}
+.bouton.second{background:none;color:var(--encre)}
+.choix{display:flex;flex-wrap:wrap;gap:0 14px}
+.bouton:hover{background:var(--survol);border-color:var(--survol)}.bouton.second:hover{background:var(--encre);border-color:var(--encre);color:var(--sur-encre)}
+.haut .note,.inst .note{font-size:16px;margin-top:14px;max-width:62ch}
+.barre{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.reglages{display:flex;gap:12px}
+.groupe{display:flex;padding:3px;border-radius:10px;border:2px solid var(--encre)}
+.groupe button{font:600 15px/1 "Schibsted Grotesk",system-ui,sans-serif;color:var(--encre);background:none;border:0;border-radius:6px;padding:9px 12px;cursor:pointer}
+.groupe button[aria-pressed=true]{background:var(--encre);color:var(--sur-encre)}
+.fenetre{border-radius:12px;box-shadow:0 0 0 1px var(--bord),0 20px 46px #14213d30}
 .vue{margin-top:clamp(36px,5vw,56px);position:relative}
-.vue::after{content:"";position:absolute;inset:auto 0 0;height:50%;background:#fff}
+.vue::after{content:"";position:absolute;inset:auto 0 0;height:50%;background:var(--papier)}
 .vue img{position:relative;z-index:1}
 .quoi{display:grid;gap:clamp(64px,9vw,112px);padding-block:clamp(64px,9vw,112px)}
 .quoi section{display:grid;grid-template-columns:1fr 1.75fr;gap:44px;align-items:center}
 .quoi h2{padding-top:20px;border-top:12px solid var(--c)}
 .quoi p{margin-top:14px;color:var(--gris)}
-.sur{background:var(--encre);color:#fff;padding-block:clamp(56px,8vw,92px)}
+.sur{background:var(--bande);color:#fff;padding-block:clamp(56px,8vw,92px)}
 .sur ul{list-style:none;padding:0;margin-top:34px;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:26px 48px}
 .sur li{color:#c6d1e4}.sur strong{display:block;color:#fff;font-weight:600;font-size:20px}
 .sur .effet{margin-top:36px;max-width:70ch;color:#fff}
@@ -51,49 +65,78 @@ img{display:block;max-width:100%;height:auto}
 .inst ol{margin-top:22px;padding-left:1.3em;max-width:68ch;display:grid;gap:14px}
 .inst li::marker{font-weight:800}
 footer .alt{display:block;text-decoration:none;color:var(--encre);font-weight:600;margin-right:auto}footer .alt img{margin-top:8px}
-footer{align-items:end;border-top:1px solid #D5DAE3;padding-block:26px 40px;color:var(--gris);font-size:16px;display:flex;flex-wrap:wrap;gap:8px 26px}
+footer{align-items:end;border-top:1px solid var(--trait);padding-block:26px 40px;color:var(--gris);font-size:16px;display:flex;flex-wrap:wrap;gap:8px 26px}
 @media(max-width:820px){.quoi section{grid-template-columns:1fr;gap:26px}}
+@media(max-width:520px){.choix{display:grid;gap:12px;margin-top:26px}.choix .bouton{margin:0;padding:15px 12px;font-size:18px;text-align:center}}
 </style>
 </head>
 <body>
 <header class="haut">
   <div class="large">
-    <div class="marque"><img src="rango.svg" alt="">Rango</div>
-    <h1>Voyez ce qui remplit votre PC. Faites de la place.</h1>
-    <p>Rango nettoie ce qui ne sert plus, retire les fichiers en double et range ceux qui traînent. Rien ne bouge sans votre accord.</p>
-    <a class="bouton" href="https://github.com/dimitrimabom/Rango/releases/latest/download/Rango-Setup.exe">Télécharger pour Windows</a>
-    <p class="note">Gratuit, en français. Windows 10 ou 11, 64 ou 32 bits. À ouvrir sur un ordinateur.</p>
+    <div class="barre">
+      <div class="marque"><img class="si-clair" src="rango.svg" alt=""><img class="si-sombre" src="rango-sombre.svg" alt="">Rango</div>
+      <div class="reglages">
+        <div class="groupe" role="group" aria-label="Thème" data-en-label="Theme"><button type="button" data-theme-choix="clair" data-en="Light">Clair</button><button type="button" data-theme-choix="sombre" data-en="Dark">Sombre</button></div>
+        <div class="groupe" role="group" aria-label="Langue" data-en-label="Language"><button type="button" data-langue="fr" aria-label="Français">FR</button><button type="button" data-langue="en" aria-label="English">EN</button></div>
+      </div>
+    </div>
+    <h1 data-en="See what fills your PC. Make some room.">Voyez ce qui remplit votre PC. Faites de la place.</h1>
+    <p data-en="Rango cleans up what you no longer need, removes duplicate files and tidies the loose ones. Nothing moves without your say.">Rango nettoie ce qui ne sert plus, retire les fichiers en double et range ceux qui traînent. Rien ne bouge sans votre accord.</p>
+    <div class="choix"><a class="bouton" href="https://github.com/dimitrimabom/Rango/releases/latest/download/Rango-Setup-64bits.exe" data-en="Download for Windows 64-bit">Télécharger pour Windows 64 bits</a><a class="bouton second" href="https://github.com/dimitrimabom/Rango/releases/latest/download/Rango-Setup-32bits.exe" data-en="32-bit version">Version 32 bits</a></div>
+    <p class="note" data-en="Free. Windows 10 or 11. Most PCs are 64-bit. The app itself is in French only for now.">Gratuit, en français. Windows 10 ou 11. La plupart des PC sont en 64 bits.</p>
   </div>
-  <div class="vue"><div class="large"><img class="fenetre" src="ecrans/vue.png" width="1475" height="950" alt="La vue d’ensemble de Rango : une étagère où chaque boîte représente ce qui occupe le disque"></div></div>
+  <div class="vue"><div class="large"><img class="fenetre si-clair" src="ecrans/vue.png" width="1475" height="950" alt="La vue d’ensemble de Rango : une étagère où chaque boîte représente ce qui occupe le disque"><img class="fenetre si-sombre" loading="lazy" src="ecrans/vue-sombre.png" width="1475" height="950" alt="La vue d’ensemble de Rango : une étagère où chaque boîte représente ce qui occupe le disque"></div></div>
 </header>
 <main>
   <div class="large quoi">
-    <section style="--c:var(--orange)"><div><h2>Nettoyez ce qui se recrée tout seul</h2><p>Caches, fichiers temporaires, restes d’installation : cochez ce qui part. L’étagère montre la place que vous aurez après.</p></div><img class="fenetre" loading="lazy" src="ecrans/nettoyer.png" width="1475" height="950" alt="L’écran Nettoyer, avec la place libre après nettoyage"></section>
-    <section style="--c:var(--jaune)"><div><h2>Gardez un exemplaire, retirez les copies</h2><p>Rango compare les fichiers octet par octet. Vous choisissez celui qui reste, les autres vont à la Corbeille.</p></div><img class="fenetre" loading="lazy" src="ecrans/doublons.png" width="1475" height="950" alt="L’écran Doublons, avec l’exemplaire gardé et les copies"></section>
-    <section style="--c:var(--bleu)"><div><h2>Remettez les fichiers à leur place</h2><p>Musiques, images, documents perdus dans Téléchargements ou sur le Bureau : Rango propose un dossier, vous validez.</p></div><img class="fenetre" loading="lazy" src="ecrans/ranger.png" width="1475" height="950" alt="L’écran Ranger, avec le dossier proposé pour chaque groupe de fichiers"></section>
+    <section style="--c:var(--orange)"><div><h2 data-en="Clean what rebuilds itself">Nettoyez ce qui se recrée tout seul</h2><p data-en="Caches, temporary files, installer leftovers: tick what goes. The shelf shows the room you will have afterwards.">Caches, fichiers temporaires, restes d’installation : cochez ce qui part. L’étagère montre la place que vous aurez après.</p></div><img class="fenetre si-clair" loading="lazy" src="ecrans/nettoyer.png" width="1475" height="950" alt="L’écran Nettoyer, avec la place libre après nettoyage"><img class="fenetre si-sombre" loading="lazy" src="ecrans/nettoyer-sombre.png" width="1475" height="950" alt="L’écran Nettoyer, avec la place libre après nettoyage"></section>
+    <section style="--c:var(--jaune)"><div><h2 data-en="Keep one, remove the copies">Gardez un exemplaire, retirez les copies</h2><p data-en="Rango compares files byte by byte. You choose the one that stays, the others go to the Recycle Bin.">Rango compare les fichiers octet par octet. Vous choisissez celui qui reste, les autres vont à la Corbeille.</p></div><img class="fenetre si-clair" loading="lazy" src="ecrans/doublons.png" width="1475" height="950" alt="L’écran Doublons, avec l’exemplaire gardé et les copies"><img class="fenetre si-sombre" loading="lazy" src="ecrans/doublons-sombre.png" width="1475" height="950" alt="L’écran Doublons, avec l’exemplaire gardé et les copies"></section>
+    <section style="--c:var(--bleu)"><div><h2 data-en="Put files back where they belong">Remettez les fichiers à leur place</h2><p data-en="Music, pictures and documents lost in Downloads or on the Desktop: Rango suggests a folder, you confirm.">Musiques, images, documents perdus dans Téléchargements ou sur le Bureau : Rango propose un dossier, vous validez.</p></div><img class="fenetre si-clair" loading="lazy" src="ecrans/ranger.png" width="1475" height="950" alt="L’écran Ranger, avec le dossier proposé pour chaque groupe de fichiers"><img class="fenetre si-sombre" loading="lazy" src="ecrans/ranger-sombre.png" width="1475" height="950" alt="L’écran Ranger, avec le dossier proposé pour chaque groupe de fichiers"></section>
   </div>
   <div class="sur"><div class="large">
-    <h2>Vos fichiers sont protégés</h2>
+    <h2 data-en="Your files are protected">Vos fichiers sont protégés</h2>
     <ul>
-      <li><strong>Vos dossiers exclus restent fermés</strong>Vous les choisissez au départ. Rango ne les ouvre jamais.</li>
-      <li><strong>L’analyse ne fait que lire</strong>Chaque action attend votre confirmation.</li>
-      <li><strong>Un rangement s’annule</strong>Tout est noté dans l’historique, et aucun fichier n’est remplacé.</li>
-      <li><strong>Les doublons se restaurent</strong>Tant que la Corbeille n’est pas vidée.</li>
-      <li><strong>Vos montages vidéo sont épargnés</strong>Les fichiers dont ils ont besoin restent en place.</li>
-      <li><strong>Rien n’est envoyé sur Internet</strong>Tout reste sur votre PC.</li>
+      <li data-en="<strong>Your excluded folders stay closed</strong>You pick them at the start. Rango never opens them."><strong>Vos dossiers exclus restent fermés</strong>Vous les choisissez au départ. Rango ne les ouvre jamais.</li>
+      <li data-en="<strong>The scan only reads</strong>Every action waits for your confirmation."><strong>L’analyse ne fait que lire</strong>Chaque action attend votre confirmation.</li>
+      <li data-en="<strong>Tidying can be undone</strong>Everything is kept in the history, and no file is ever overwritten."><strong>Un rangement s’annule</strong>Tout est noté dans l’historique, et aucun fichier n’est remplacé.</li>
+      <li data-en="<strong>Duplicates can be restored</strong>As long as the Recycle Bin has not been emptied."><strong>Les doublons se restaurent</strong>Tant que la Corbeille n’est pas vidée.</li>
+      <li data-en="<strong>Your video projects are safe</strong>The files they need stay where they are."><strong>Vos montages vidéo sont épargnés</strong>Les fichiers dont ils ont besoin restent en place.</li>
+      <li data-en="<strong>Nothing is sent over the Internet</strong>Everything stays on your PC."><strong>Rien n’est envoyé sur Internet</strong>Tout reste sur votre PC.</li>
     </ul>
-    <p class="effet">À savoir : les caches, les rendus de montage et les fichiers temporaires sont effacés directement, sans passer par la Corbeille. Rango vous le rappelle avant de commencer.</p>
+    <p class="effet" data-en="Good to know: caches, video render files and temporary files are erased directly, without going through the Recycle Bin. Rango reminds you before it starts.">À savoir : les caches, les rendus de montage et les fichiers temporaires sont effacés directement, sans passer par la Corbeille. Rango vous le rappelle avant de commencer.</p>
   </div></div>
   <div class="large inst">
-    <h2>Installer Rango</h2>
+    <h2 data-en="Install Rango">Installer Rango</h2>
     <ol>
-      <li>Téléchargez puis ouvrez <strong>Rango-Setup.exe</strong>. Il choisit tout seul la version 64 ou 32 bits, sans droits d’administrateur.</li>
-      <li>Windows peut afficher « Windows a protégé votre ordinateur », car Rango est nouveau et n’a pas encore de signature payante. Cliquez sur <strong>Informations complémentaires</strong>, puis sur <strong>Exécuter quand même</strong>.</li>
-      <li>Choisissez les dossiers à ne pas toucher, puis lancez l’analyse.</li>
+      <li data-en="Download the version that matches your Windows, then open the file. It does not need administrator rights.">Téléchargez la version de votre Windows, puis ouvrez le fichier. Il ne demande pas de droits d’administrateur.</li>
+      <li data-en="Windows may show “Windows protected your PC”, because Rango is new and has no paid signature yet. Click <strong>More info</strong>, then <strong>Run anyway</strong>.">Windows peut afficher « Windows a protégé votre ordinateur », car Rango est nouveau et n’a pas encore de signature payante. Cliquez sur <strong>Informations complémentaires</strong>, puis sur <strong>Exécuter quand même</strong>.</li>
+      <li data-en="Pick the folders to leave alone, then start the scan.">Choisissez les dossiers à ne pas toucher, puis lancez l’analyse.</li>
     </ol>
-    <a class="bouton" href="https://github.com/dimitrimabom/Rango/releases/latest/download/Rango-Setup.exe">Télécharger pour Windows</a>
+    <div class="choix"><a class="bouton" href="https://github.com/dimitrimabom/Rango/releases/latest/download/Rango-Setup-64bits.exe" data-en="Download for Windows 64-bit">Télécharger pour Windows 64 bits</a><a class="bouton second" href="https://github.com/dimitrimabom/Rango/releases/latest/download/Rango-Setup-32bits.exe" data-en="32-bit version">Version 32 bits</a></div>
+    <p class="note" data-en="Not sure? In Windows: Settings, System, About, “System type” line. Or take the <a href=&quot;https://github.com/dimitrimabom/Rango/releases/latest/download/Rango-Setup.exe&quot;>file for all PCs</a>, which picks by itself.">Un doute ? Dans Windows : Paramètres, Système, Informations système, ligne « Type du système ». Ou prenez le <a href="https://github.com/dimitrimabom/Rango/releases/latest/download/Rango-Setup.exe">fichier pour tous les PC</a>, qui choisit tout seul.</p>
   </div>
 </main>
-<footer class="large"><a class="alt" href="https://www.altplus.dev/"><span>Développé par</span><img src="altplus-logo.svg" width="128" height="34" alt="altplus"></a><a href="https://github.com/dimitrimabom/Rango">Code sur GitHub</a><a href="https://github.com/dimitrimabom/Rango/issues/new/choose">Signaler un problème</a><span>Les fichiers visibles sur les images sont des exemples.</span></footer>
+<footer class="large"><a class="alt" href="https://www.altplus.dev/"><span data-en="Developed by">Développé par</span><img class="si-clair" src="altplus-logo.svg" width="128" height="34" alt="altplus"><img class="si-sombre" src="altplus-logo-dark.svg" width="128" height="34" alt="altplus"></a><a href="https://github.com/dimitrimabom/Rango" data-en="Code on GitHub">Code sur GitHub</a><a href="https://github.com/dimitrimabom/Rango/issues/new/choose" data-en="Report a problem">Signaler un problème</a><span data-en="The files shown in the pictures are examples.">Les fichiers visibles sur les images sont des exemples.</span></footer>
+<script>
+(function(){
+  var R=document.documentElement,tous=function(q){return [].slice.call(document.querySelectorAll(q))};
+  var titres={fr:document.title,en:'Rango, make room on your PC'};
+  tous('[data-en]').forEach(function(e){e.fr=e.innerHTML});
+  tous('[data-en-label]').forEach(function(e){e.fr=e.getAttribute('aria-label')});
+  function theme(t){R.dataset.theme=t;tous('[data-theme-choix]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.themeChoix===t)})}
+  function langue(l){
+    R.lang=l;document.title=titres[l];
+    tous('[data-en]').forEach(function(e){e.innerHTML=l==='en'?e.dataset.en:e.fr});
+    tous('[data-en-label]').forEach(function(e){e.setAttribute('aria-label',l==='en'?e.dataset.enLabel:e.fr)});
+    tous('[data-langue]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.langue===l)});
+  }
+  tous('[data-theme-choix]').forEach(function(b){b.onclick=function(){garde('theme',b.dataset.themeChoix);theme(b.dataset.themeChoix)}});
+  tous('[data-langue]').forEach(function(b){b.onclick=function(){garde('langue',b.dataset.langue);langue(b.dataset.langue)}});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(e){if(!lu('theme'))theme(e.matches?'sombre':'clair')});
+  theme(R.dataset.theme);
+  var voulue=(location.search.match(/[?&]lang=(fr|en)/)||[])[1]||lu('langue')||(/^fr/i.test(navigator.language||'fr')?'fr':'en');
+  langue(voulue==='en'?'en':'fr');
+})();
+</script>
 </body>
 </html>
