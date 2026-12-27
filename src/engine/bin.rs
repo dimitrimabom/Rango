@@ -1,4 +1,5 @@
 //! La Corbeille de Windows.
+use crate::engine::dit;
 use super::disk::{self, name as file_name_of, fold, is_file, join, normalize, parent, root};
 use std::{collections::HashMap, fs};
 use windows::{Win32::{Foundation::*, Security::{Authorization::ConvertSidToStringSidW, *}, System::Threading::*, UI::Shell::*}, core::{Owned, PCWSTR, PWSTR}};
@@ -12,14 +13,14 @@ pub struct RecycleBin;
 
 impl Recycler for RecycleBin {
     fn send(&self, path: &str) -> Option<String> {
-        if path.encode_utf16().count() >= 260 { return Some("Chemin trop long pour la Corbeille".into()) }
+        if path.encode_utf16().count() >= 260 { return Some(dit("Chemin trop long pour la Corbeille", "Path too long for the Recycle Bin").into()) }
         let from: Vec<u16> = path.encode_utf16().chain([0, 0]).collect();
         // Corbeille, sans fenêtre. Le dernier drapeau oblige Windows à demander avant d'effacer
         // pour de bon un fichier trop gros pour la Corbeille.
         let mut op = SHFILEOPSTRUCTW { wFunc: FO_DELETE, pFrom: PCWSTR(from.as_ptr()), fFlags: 0x0040 | 0x0010 | 0x0004 | 0x0400 | 0x4000, ..Default::default() };
         let code = unsafe { SHFileOperationW(&mut op) };
-        if is_file(path) { return Some(if op.fAnyOperationsAborted.as_bool() { "Annulé" } else { "Windows a refusé l’accès" }.into()) }
-        (code != 0).then(|| "Windows a refusé l’accès".into())
+        if is_file(path) { return Some(if op.fAnyOperationsAborted.as_bool() { dit("Annulé", "Cancelled") } else { dit("Windows a refusé l’accès", "Windows denied access") }.into()) }
+        (code != 0).then(|| dit("Windows a refusé l’accès", "Windows denied access").into())
     }
 }
 

@@ -1,24 +1,37 @@
 //! Remet à leur place les fichiers isolés, posés directement dans Téléchargements, sur le Bureau ou à la racine du profil.
 //! Un fichier déjà dans un sous-dossier a été rangé par quelqu'un : il ne bouge jamais.
-use super::{Progress, Skipped, Stop, analyze::among, clean::filetime_now, disk::*, dup, fmt, store::{History, Move, Settings}};
+use crate::engine::dit;
+use crate::dire;
+use super::{english, Progress, Skipped, Stop, analyze::among, clean::filetime_now, disk::*, dup, fmt, store::{History, Move, Settings}};
 use regex::Regex;
-use std::{collections::{HashMap, HashSet}, fs, sync::LazyLock};
+use std::{collections::{HashMap, HashSet}, fs, path::Path, sync::LazyLock};
+
+/// Un mot en français et en anglais.
+type Both = (&'static str, &'static str);
 
 /// Une sorte de fichier et le dossier où elle va d'habitude.
-pub struct Kind { pub id: &'static str, one: &'static str, many: &'static str, pub rule: &'static str, types: &'static str, home: fn(&Places) -> &String, folder: &'static str }
+pub struct Kind { pub id: &'static str, one: Both, many: Both, rule: Both, types: &'static str, home: fn(&Places) -> &String, folder: Both }
 
 impl Kind {
-    pub fn destination(&self, at: &Places) -> Option<String> { let h = (self.home)(at); (!h.is_empty()).then(|| join(h, self.folder)) }
+    pub fn rule(&self) -> &'static str { dit(self.rule.0, self.rule.1) }
+    pub fn destination(&self, at: &Places) -> Option<String> { let h = (self.home)(at); 
+        if h.is_empty() { return None }
+        // Un dossier déjà créé dans l'autre langue sert encore : jamais deux dossiers pour la même chose.
+        // Sauf les captures : « Screenshots » est aussi un dossier de Windows.
+        let (mine, other) = if english() { (self.folder.1, self.folder.0) } else { self.folder };
+        let (mine, other) = (join(h, mine), join(h, other));
+        Some(if self.id != "captures" && !Path::new(&mine).is_dir() && Path::new(&other).is_dir() { other } else { mine })
+    }
 }
 
 pub static KINDS: [Kind; 7] = [
-    Kind { id: "captures", one: "capture d’écran", many: "captures d’écran", rule: "Les captures d’écran", types: " png jpg jpeg ", home: |p| &p.pictures, folder: "Captures" },
-    Kind { id: "musiques", one: "musique", many: "musiques", rule: "Les musiques isolées", types: " mp3 flac wav m4a aac ogg opus wma ", home: |p| &p.music, folder: "Morceaux" },
-    Kind { id: "images", one: "image", many: "images", rule: "Les images", types: " jpg jpeg png gif bmp webp heic tif tiff svg ", home: |p| &p.pictures, folder: "Téléchargées" },
-    Kind { id: "videos", one: "vidéo", many: "vidéos", rule: "Les vidéos", types: " mp4 mkv avi mov wmv webm m4v ", home: |p| &p.videos, folder: "Téléchargées" },
-    Kind { id: "installateurs", one: "installateur", many: "installateurs", rule: "Les installateurs", types: " exe msi msix msixbundle apk ", home: |p| &p.downloads, folder: "Installateurs" },
-    Kind { id: "archives", one: "archive", many: "archives", rule: "Les archives", types: " zip rar 7z iso ", home: |p| &p.downloads, folder: "Archives" },
-    Kind { id: "documents", one: "document", many: "documents", rule: "Les documents PDF et Office", types: " pdf doc docx odt rtf xls xlsx ods ppt pptx odp epub ", home: |p| &p.documents, folder: "À trier" },
+    Kind { id: "captures", one: ("capture d’écran", "screenshot"), many: ("captures d’écran", "screenshots"), rule: ("Les captures d’écran", "Screenshots"), types: " png jpg jpeg ", home: |p| &p.pictures, folder: ("Captures", "Screenshots") },
+    Kind { id: "musiques", one: ("musique", "track"), many: ("musiques", "tracks"), rule: ("Les musiques isolées", "Loose tracks"), types: " mp3 flac wav m4a aac ogg opus wma ", home: |p| &p.music, folder: ("Morceaux", "Tracks") },
+    Kind { id: "images", one: ("image", "picture"), many: ("images", "pictures"), rule: ("Les images", "Pictures"), types: " jpg jpeg png gif bmp webp heic tif tiff svg ", home: |p| &p.pictures, folder: ("Téléchargées", "Downloaded") },
+    Kind { id: "videos", one: ("vidéo", "video"), many: ("vidéos", "videos"), rule: ("Les vidéos", "Videos"), types: " mp4 mkv avi mov wmv webm m4v ", home: |p| &p.videos, folder: ("Téléchargées", "Downloaded") },
+    Kind { id: "installateurs", one: ("installateur", "installer"), many: ("installateurs", "installers"), rule: ("Les installateurs", "Installers"), types: " exe msi msix msixbundle apk ", home: |p| &p.downloads, folder: ("Installateurs", "Installers") },
+    Kind { id: "archives", one: ("archive", "archive"), many: ("archives", "archives"), rule: ("Les archives", "Archives"), types: " zip rar 7z iso ", home: |p| &p.downloads, folder: ("Archives", "Archives") },
+    Kind { id: "documents", one: ("document", "document"), many: ("documents", "documents"), rule: ("Les documents PDF et Office", "PDF and Office documents"), types: " pdf doc docx odt rtf xls xlsx ods ppt pptx odp epub ", home: |p| &p.documents, folder: ("À trier", "To sort") },
 ];
 
 #[derive(Clone, Debug)]
@@ -56,7 +69,7 @@ pub fn same_drive(a: &str, b: &str) -> bool { same(root(a), root(b)) }
 
 /// Rien si la lecture a été interrompue.
 pub fn plan(at: &Places, ex: &Exclusions, settings: &Settings, progress: Progress, stop: &Stop) -> Option<Plan> {
-    progress("Lecture de vos dossiers");
+    progress(dit("Lecture de vos dossiers", "Reading your folders"));
     let links = dup::links(at, ex, stop);
     let wall = dup::wallpaper();
     let mut groups: HashMap<(usize, String), Vec<Entry>> = HashMap::new();
@@ -97,7 +110,7 @@ pub fn plan(at: &Places, ex: &Exclusions, settings: &Settings, progress: Progres
     if stop.asked() { return None }
     let mut groups: Vec<_> = groups.into_iter().collect();
     groups.sort_by(|a, b| b.1.len().cmp(&a.1.len()).then_with(|| a.0.cmp(&b.0)));
-    plan.groups = groups.into_iter().map(|((k, to), files)| TidyGroup { label: fmt::count(files.len(), KINDS[k].one, KINDS[k].many), to, files, on: true }).collect();
+    plan.groups = groups.into_iter().map(|((k, to), files)| TidyGroup { label: fmt::count(files.len(), dit(KINDS[k].one.0, KINDS[k].one.1), dit(KINDS[k].many.0, KINDS[k].many.1)), to, files, on: true }).collect();
     Some(plan)
 }
 
@@ -110,18 +123,18 @@ pub fn apply(plan: &Plan, ex: &Exclusions, history: &mut History, progress: Prog
         progress(name(&f.path));
         if ex.contains(&f.path) || ex.contains(folder) { continue }
         let Some(now) = now(&f.path) else { continue };
-        let why = if now.size != f.size || now.written != f.written { "Modifié depuis l’aperçu" }
-            else if !same_drive(&f.path, folder) { "Sur un autre disque" }
-            else if is_locked(&f.path) { "Ouvert dans une appli" }
+        let why = if now.size != f.size || now.written != f.written { dit("Modifié depuis l’aperçu", "Changed since the preview") }
+            else if !same_drive(&f.path, folder) { dit("Sur un autre disque", "On another disk") }
+            else if is_locked(&f.path) { dit("Ouvert dans une appli", "Open in an app") }
             else {
                 let to = free(folder, &f.path);
                 // Noté avant de bouger : même après une panne, l'annulation retrouve le fichier.
                 if fs::create_dir_all(folder).is_ok() && log.moving(&f.path, &to) && move_file(&f.path, &to) { r.moved += 1; continue }
-                "Windows a refusé l’accès"
+                dit("Windows a refusé l’accès", "Windows denied access")
             };
         r.skipped.push(Skipped { path: f.path.clone(), bytes: f.size, reason: why.into() });
     }
-    if r.moved > 0 { r.history = Some(history.commit(log, &format!("Rangement de {}", fmt::count(r.moved, "fichier", "fichiers")), "Aucun fichier remplacé.", 0, 0)) }
+    if r.moved > 0 { r.history = Some(history.commit(log, &dire!("Rangement de {}", "Tidied {}", fmt::count(r.moved, dit("fichier", "file"), dit("fichiers", "files"))), dit("Aucun fichier remplacé.", "No file overwritten."), 0, 0)) }
     r
 }
 

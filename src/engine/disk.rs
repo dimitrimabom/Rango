@@ -1,4 +1,5 @@
 //! Les chemins et la lecture du disque.
+use crate::engine::dit;
 use super::{Stop, index::DiskIndex};
 use std::{fs, os::windows::fs::{MetadataExt, OpenOptionsExt}, sync::Arc};
 use windows::{Win32::{Foundation::HANDLE, Storage::FileSystem::*, System::Com::CoTaskMemFree, UI::Shell::*}, core::{GUID, HSTRING}};
@@ -115,10 +116,10 @@ impl Places {
 
     /// Le chemin tel que l'Explorateur le montre : « Téléchargements\a.zip ».
     pub fn label(&self, path: &str) -> String {
-        for (folder, name) in [(&self.downloads, "Téléchargements"), (&self.desktop, "Bureau"), (&self.music, "Musique"), (&self.pictures, "Images"), (&self.videos, "Vidéos"), (&self.documents, "Documents")] {
+        for (folder, name) in [(&self.downloads, dit("Téléchargements", "Downloads")), (&self.desktop, dit("Bureau", "Desktop")), (&self.music, dit("Musique", "Music")), (&self.pictures, dit("Images", "Pictures")), (&self.videos, dit("Vidéos", "Videos")), (&self.documents, "Documents")] {
             if !folder.is_empty() && is_under(path, folder) { return format!("{name}{}", after(path, folder).unwrap()) }
         }
-        if same(path, &self.profile) { return "Dossier personnel".into() }
+        if same(path, &self.profile) { return dit("Dossier personnel", "Personal folder").into() }
         if is_under(path, &self.profile) { after(path, &self.profile).unwrap().trim_start_matches('\\').into() } else { path.into() }
     }
 

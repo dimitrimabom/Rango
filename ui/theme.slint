@@ -5,6 +5,12 @@ import "fonts/SchibstedGrotesk-700.ttf";
 import "fonts/SchibstedGrotesk-800.ttf";
 import { Palette } from "std-widgets.slint";
 
+/// La langue : chaque texte est écrit en français puis en anglais.
+export global Lang {
+    in property <bool> en;
+    public pure function t(fr: string, en: string) -> string { return root.en ? en : fr; }
+}
+
 // Les couleurs, en clair et en sombre. Elles glissent de l'une à l'autre.
 export global Theme {
     in property <bool> still: true; // vrai jusqu’à la première image, puis si Windows coupe les animations
@@ -91,7 +97,7 @@ export component Altplus inherits Rectangle {
     in property <bool> fixed;
     callback clicked();
     width: size; height: size * 31 / 116.2;
-    accessible-role: button; accessible-label: "altplus, ouvrir le site"; accessible-action-default => { root.clicked(); }
+    accessible-role: button; accessible-label: Lang.t("altplus, ouvrir le site", "altplus, open the website"); accessible-action-default => { root.clicked(); }
     forward-focus: keys;
     Image { width: 100%; height: 100%; source: Theme.dark ? @image-url("altplus-logo-dark.svg") : @image-url("altplus-logo.svg"); }
     if keys.has-focus: Ring { }

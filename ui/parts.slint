@@ -1,4 +1,4 @@
-import { Theme, Wheel, T, Btn, Ring } from "theme.slint";
+import { Lang, Theme, Wheel, T, Btn, Ring } from "theme.slint";
 
 export struct Box { name: string, size: string, kind: int, before: float, part: float }
 export struct Row { name: string, size: string }
@@ -16,6 +16,7 @@ export struct Rule { name: string, to: string, on: bool, own: bool }
 
 export global View {
     in property <string> version;
+    in property <int> language; // 0 comme Windows, 1 français, 2 anglais
     // 0 vue d'ensemble, 1 message ou attente, 2 premier lancement, 3 gros fichiers, 4 nettoyer, 5 confirmation, 6 bilan, 7 doublons, 8 ranger, 9 historique, 10 réglages
     in-out property <int> screen: 1;
     in property <int> tab; // 0 à 4, puis 5 pour les réglages
@@ -90,7 +91,7 @@ export global View {
     in property <[image]> pics;
     callback want(int);              // demande l'aperçu d'un fichier visible
     callback act(string, int);       // une action et son numéro de ligne
-    pure callback size(float) -> string;  // une taille en Mo, écrite en français
+    pure callback size(bool, float) -> string;  // une taille en Mo, écrite en français
     public pure function ease(ms: duration) -> duration { Theme.still ? 0ms : ms }
 }
 
@@ -154,7 +155,7 @@ export component Hero inherits Rectangle {
             }
             if View.big != "" || root.mega >= 0: VerticalLayout {
                 alignment: start; spacing: 4px; horizontal-stretch: 0;
-                T { text: root.mega >= 0 ? View.size(root.mega) : View.big; font-size: 32px; font-weight: 800; line: 36px; horizontal-alignment: right; }
+                T { text: root.mega >= 0 ? View.size(Lang.en, root.mega) : View.big; font-size: 32px; font-weight: 800; line: 36px; horizontal-alignment: right; }
                 T { text: View.label; horizontal-alignment: right; }
             }
         }
@@ -285,7 +286,7 @@ export component Pick inherits Rectangle {
     callback picked(int);
     property <int> hot;
     height: 38px; vertical-stretch: 0;
-    accessible-role: combobox; accessible-label: spoken; accessible-value: choices[index]; accessible-action-default => { root.open(); }
+    accessible-role: combobox; accessible-label: spoken; accessible-value: choices[index]; accessible-expandable: true; accessible-action-expand => { root.open(); } accessible-action-default => { root.open(); }
     function open() { root.hot = root.index; menu.show(); }
     Rectangle { border-radius: 8px; border-width: 2px; border-color: Theme.ink; background: Theme.paper; }
     T { x: 12px; width: parent.width - 42px; text: root.choices[root.index]; font-weight: 600; overflow: elide; }
@@ -306,12 +307,12 @@ export component Pick inherits Rectangle {
                 key-pressed(e) => {
                     if e.text == Key.DownArrow { root.hot = min(root.choices.length - 1, root.hot + 1); return accept; }
                     if e.text == Key.UpArrow { root.hot = max(0, root.hot - 1); return accept; }
-                    if e.text == Key.Return || e.text == " " { menu.close(); root.picked(root.hot); return accept; }
+                    if e.text == Key.Return || e.text == " " { root.picked(root.hot); menu.close(); return accept; }
                     if e.text == Key.Escape { menu.close(); return accept; }
                     reject
                 }
             }
-            for c[i] in root.choices: Choice { x: 6px; y: 6px + i * 34px; width: parent.width - 12px; text: c; hot: root.hot == i; over => { root.hot = i; } clicked => { menu.close(); root.picked(i); } }
+            for c[i] in root.choices: Choice { x: 6px; y: 6px + i * 34px; width: parent.width - 12px; text: c; hot: root.hot == i; over => { root.hot = i; } clicked => { root.picked(i); menu.close(); } }
         }
     }
 }
@@ -359,7 +360,7 @@ export component Openable inherits Rectangle {
     in property <bool> focusable: true;
     callback opened; callback clicked;
     horizontal-stretch: 1; preferred-width: 0px; min-width: 0px;
-    accessible-role: button; accessible-label: "\{file.name}, Entrée pour ouvrir"; accessible-action-default => { root.opened(); }
+    accessible-role: button; accessible-label: Lang.t("\{file.name}, Entrée pour ouvrir", "\{file.name}, Enter to open"); accessible-action-default => { root.opened(); }
     HorizontalLayout {
         spacing: 12px;
         VerticalLayout { alignment: center; horizontal-stretch: 0; Thumb { file: root.file; size: root.size; } }
@@ -375,7 +376,7 @@ export component Openable inherits Rectangle {
         key-pressed(e) => { if e.text == Key.Return { root.opened(); return accept; } reject }
     }
     TouchArea { clicked => { root.clicked(); } double-clicked => { root.opened(); } }
-    Tooltip { text: @markdown("Double-cliquez pour ouvrir"); }
+    Tooltip { text: @markdown("\{Lang.t("Double-cliquez pour ouvrir", "Double-click to open")}"); }
 }
 
 /// Une ligne « nom, dossier, Retirer » qui s'ouvre et se referme.
@@ -395,7 +396,7 @@ export component FolderRow inherits Rectangle {
             T { text: root.data.name; font-weight: 700; line: 21px; overflow: elide; min-width: 0px; }
             T { text: root.data.path; font-size: 13px; color: Theme.grey; line: 19px; wrap: word-wrap; min-width: 0px; }
         }
-        VerticalLayout { alignment: center; horizontal-stretch: 0; Btn { soft: true; text: "Retirer"; spoken: "Retirer \{root.data.name}"; clicked => { root.removed(); } } }
+        VerticalLayout { alignment: center; horizontal-stretch: 0; Btn { soft: true; text: Lang.t("Retirer", "Remove"); spoken: Lang.t("Retirer \{root.data.name}", "Remove \{root.data.name}"); clicked => { root.removed(); } } }
     }
     Thin { y: parent.height - 1px; width: 100%; }
 }

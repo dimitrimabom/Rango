@@ -11,6 +11,22 @@ pub mod tidy;
 #[cfg(test)]
 mod tests;
 
+/// Vrai en anglais. Chaque texte est écrit dans les deux langues, côte à côte.
+static ENGLISH: AtomicBool = AtomicBool::new(false);
+pub fn english() -> bool { ENGLISH.load(Ordering::Relaxed) }
+pub fn speak(english: bool) { ENGLISH.store(english, Ordering::Relaxed) }
+pub fn dit<'a>(fr: &'a str, en: &'a str) -> &'a str { if english() { en } else { fr } }
+/// Comme `format!`, avec les deux langues.
+#[macro_export]
+macro_rules! dire { ($fr:literal, $en:literal $(, $a:expr)* $(,)?) => { if $crate::engine::english() { format!($en $(, $a)*) } else { format!($fr $(, $a)*) } }; }
+
+/// Le français si Windows est en français, l'anglais sinon.
+pub fn windows_is_french() -> bool {
+    #[link(name = "kernel32")]
+    unsafe extern "system" { fn GetUserDefaultUILanguage() -> u16; }
+    unsafe { GetUserDefaultUILanguage() & 0x3ff == 0x0c }
+}
+
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Demande d'arrêt d'une lecture. Une lecture interrompue ne rend jamais un résultat partiel.

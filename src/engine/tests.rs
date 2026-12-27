@@ -505,3 +505,24 @@ fn les_tailles_et_les_nombres_sont_en_francais() {
     assert_eq!(fmt::count(1, "copie", "copies"), "1 copie");
     assert_eq!(fmt::count(12345, "copie", "copies"), "12\u{202f}345 copies");
 }
+
+/// La langue est commune à tout le programme : ce test se lance seul, dans son propre processus.
+#[test]
+#[ignore = "change la langue de tout le programme : à lancer seul"]
+fn en_anglais() {
+    let pc = Pc::new();
+    let music = tidy::KINDS.iter().find(|k| k.id == "musiques").unwrap();
+    super::speak(true);
+    for (n, s) in [(0, "0 GB"), (1500, "1 KB"), (800_000_000, "763 MB"), (1_800_000_000, "1.7 GB"), (254_000_000_000, "237 GB")] { assert_eq!(fmt::size(n), s) }
+    for (n, s) in [(0, "0 copies"), (1, "1 copy"), (12345, "12,345 copies")] { assert_eq!(fmt::count(n, "copy", "copies"), s) }
+    assert_eq!(pc.at.label(&join(&pc.at.downloads, "a.zip")), r"Downloads\a.zip");
+    assert_eq!(music.destination(&pc.at).unwrap(), join(&pc.at.music, "Tracks"));
+    fs::create_dir_all(join(&pc.at.music, "Morceaux")).unwrap();
+    assert_eq!(music.destination(&pc.at).unwrap(), join(&pc.at.music, "Morceaux"));
+    fs::create_dir_all(join(&pc.at.music, "Tracks")).unwrap();
+    assert_eq!(music.destination(&pc.at).unwrap(), join(&pc.at.music, "Tracks"));
+    super::speak(false);
+    fs::create_dir_all(join(&pc.at.pictures, "Screenshots")).unwrap();
+    assert_eq!(tidy::KINDS[0].destination(&pc.at).unwrap(), join(&pc.at.pictures, "Captures"));
+    assert_eq!(music.destination(&pc.at).unwrap(), join(&pc.at.music, "Morceaux"));
+}

@@ -1,4 +1,6 @@
 //! Les doublons : les trouver, choisir l'exemplaire à garder, mettre les autres à la Corbeille.
+use crate::engine::dit;
+use crate::dire;
 use super::{Outcome, Progress, Stop, analyze::among, bin::Recycler, disk::*, fmt, store::History};
 use regex::{Regex, RegexBuilder};
 use sha2::{Digest, Sha256};
@@ -141,7 +143,7 @@ fn roots(at: &Places) -> Vec<String> { at.personal.iter().filter(|p| !at.persona
 
 /// Rien si la recherche a été interrompue.
 pub fn find(at: &Places, ex: &Exclusions, protect: bool, progress: Progress, stop: &Stop) -> Option<Scan> {
-    progress("Lecture de vos dossiers");
+    progress(dit("Lecture de vos dossiers", "Reading your folders"));
     let mut links = Links::default();
     let mut by_size: HashMap<u64, Vec<Entry>> = HashMap::new();
     for r in roots(at) {
@@ -152,7 +154,7 @@ pub fn find(at: &Places, ex: &Exclusions, protect: bool, progress: Progress, sto
             by_size.entry(f.size).or_default().push(f);
         });
     }
-    progress("Comparaison des fichiers");
+    progress(dit("Comparaison des fichiers", "Comparing files"));
     let groups = by_size.into_values().filter(|l| l.len() > 1).collect();
     let groups = split(split(groups, false, stop), true, stop);
     if stop.asked() { return None }
@@ -167,8 +169,8 @@ pub fn find(at: &Places, ex: &Exclusions, protect: bool, progress: Progress, sto
         let copies: Vec<Copy> = files.iter().map(|f| Copy {
             path: f.path.clone(), written: f.written,
             protected: match links.used_by(&f.path) {
-                Some(p) if protect => Some(format!("Utilisé par le montage « {p} ». Il ne sera pas supprimé.")),
-                _ if same(&f.path, &wall) => Some("C’est votre fond d’écran. Il ne sera pas supprimé.".into()),
+                Some(p) if protect => Some(dire!("Utilisé par le montage « {p} ». Il ne sera pas supprimé.", "Used by the video project “{p}”. It will not be deleted.")),
+                _ if same(&f.path, &wall) => Some(dit("C’est votre fond d’écran. Il ne sera pas supprimé.", "This is your wallpaper. It will not be deleted.").into()),
                 _ => None,
             },
         }).collect();
@@ -255,7 +257,7 @@ pub fn remove(groups: &[CopyGroup], ex: &Exclusions, history: &mut History, prog
         let kept = &g.copies[g.keep].path;
         for c in g.leaving() {
             if ex.contains(&c.path) || ex.contains(kept) { continue }
-            let why = if identical(kept, &c.path) { bin.send(&c.path) } else { Some("N’est plus identique à l’exemplaire gardé".into()) };
+            let why = if identical(kept, &c.path) { bin.send(&c.path) } else { Some(dit("N’est plus identique à l’exemplaire gardé", "No longer identical to the copy kept").into()) };
             if let Some(why) = why { r.skip(&c.path, g.size, &why); continue }
             r.recycled += g.size;
             r.files += 1;
@@ -263,7 +265,7 @@ pub fn remove(groups: &[CopyGroup], ex: &Exclusions, history: &mut History, prog
         }
     }
     if r.files > 0 {
-        r.history = Some(history.commit(log, &format!("Doublons mis à la Corbeille, {}", fmt::size(r.recycled)), &format!("{}. Vous pouvez encore les restaurer.", fmt::count(r.files, "copie", "copies")), 0, r.recycled));
+        r.history = Some(history.commit(log, &dire!("Doublons mis à la Corbeille, {}", "Duplicates moved to the Recycle Bin, {}", fmt::size(r.recycled)), &dire!("{}. Vous pouvez encore les restaurer.", "{}. You can still restore them.", fmt::count(r.files, dit("copie", "copy"), dit("copies", "copies"))), 0, r.recycled));
     }
     r
 }

@@ -1,5 +1,7 @@
 //! Les écrans : ce qu'ils montrent, et ce que fait chaque bouton. Le dessin est dans `ui/*.slint`.
-use crate::{App, AskRow, Box as Crate, CleanRow, CopyRow, Exemplar, File, Folder, Group, Past, Row, Rule as RuleRow, Theme, TidyRow, View, Wheel, frame, hwnd, shell};
+use crate::engine::dit;
+use crate::dire;
+use crate::{App, Lang, AskRow, Box as Crate, CleanRow, CopyRow, Exemplar, File, Folder, Group, Past, Row, Rule as RuleRow, Theme, TidyRow, View, Wheel, frame, hwnd, shell};
 use crate::engine::{Outcome, Progress, Stop, analyze::{self, Analysis, Verdict}, bin, clean::{self, Rule}, disk::{self, Exclusions, Places, name, parent, same}, dup::{self, CopyGroup, Scan}, fmt, index::Keeper, store::{History, Settings, TidyRule}, tidy::{self, Plan}};
 use chrono::Local;
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, Timer, VecModel};
@@ -108,13 +110,13 @@ impl Ui {
         v.set_pasts(l.pasts.clone().into());
         v.set_rules(l.rules.clone().into());
         v.set_pics(l.pics.clone().into());
-        v.on_size(|m| fmt::size((m.max(0.0) as f64 * 1_048_576.0) as u64).into());
+        v.on_size(|_, m| fmt::size((m.max(0.0) as f64 * 1_048_576.0) as u64).into());
         // Un bouton peut faire disparaître l'écran qui le porte : l'action part juste après.
         v.on_act(|what, i| after(0, move |u| u.act(&what, i.max(0) as usize)));
         v.on_want(|slot| if let Some(u) = ui() { u.want(slot as usize) });
         UI.with(|c| *c.borrow_mut() = Some(u.clone()));
         u.apply_theme();
-        u.label();
+        u.apply_language();
         u
     }
 
@@ -130,9 +132,16 @@ impl Ui {
         if let Some(w) = hwnd(&self.app) { frame::dark(w, dark) }
     }
 
+    pub fn apply_language(&self) {
+        let en = match self.s.borrow().settings.language.as_str() { "fr" => false, "en" => true, _ => !crate::engine::windows_is_french() };
+        crate::engine::speak(en);
+        self.app.global::<Lang>().set_en(en);
+        self.label();
+    }
+
     fn label(&self) {
         let n = self.s.borrow().settings.excluded.len();
-        self.view().set_excluded_label(if n == 0 { "Dossiers exclus".into() } else { many(n, "dossier exclu", "dossiers exclus").into() });
+        self.view().set_excluded_label(if n == 0 { dit("Dossiers exclus", "Excluded folders").into() } else { many(n, dit("dossier exclu", "excluded folder"), dit("dossiers exclus", "excluded folders")).into() });
     }
 
     // ---- Changer d'écran ----
@@ -188,7 +197,7 @@ impl Ui {
             COPIES => if copies { self.show_copies() } else { self.find_copies() },
             TIDY => if plan { self.show_tidy() } else {
                 let (at, ex, set, keeper) = (self.places(), self.exclusions(), self.s.borrow().settings.clone(), self.keeper.clone());
-                self.read(TIDY, "Recherche des fichiers isolés", move |p, stop| keeper.read(&ex, |e| tidy::plan(&at, e, &set, p, stop), stop), |u, plan| {
+                self.read(TIDY, dit("Recherche des fichiers isolés", "Looking for loose files"), move |p, stop| keeper.read(&ex, |e| tidy::plan(&at, e, &set, p, stop), stop), |u, plan| {
                     { let mut s = u.s.borrow_mut(); s.open = vec![]; s.plan = Some(plan); }
                     u.show_tidy();
                 });
@@ -212,7 +221,7 @@ impl Ui {
             Then::Nothing => {}
             Then::Halt(tab) => {
                 if let Some(r) = self.s.borrow_mut().reading.take() { r.ask() }
-                self.message(tab, "Analyse arrêtée", "Rien n’a été modifié.", "Reprendre", true, Then::Go(tab), false);
+                self.message(tab, dit("Analyse arrêtée", "Scan stopped"), dit("Rien n’a été modifié.", "Nothing was changed."), dit("Reprendre", "Resume"), true, Then::Go(tab), false);
             }
             Then::Go(tab) => self.go(tab),
             Then::SearchAgain => { self.s.borrow_mut().copies = None; self.go(COPIES) }
@@ -225,7 +234,7 @@ impl Ui {
             "gros" => self.show_big(),
             "ouvrir-gros" => self.open(self.s.borrow().analysis.as_ref().and_then(|a| Some(a.big.get(i)?.path.clone()))),
             "dossier" => if let Some(f) = self.s.borrow().analysis.as_ref().and_then(|a| a.big.get(i)) { shell::reveal(&f.path) },
-            "ajouter" => shell::pick(self.owner(), "Choisir les dossiers à exclure", true, |f| later(move |u| u.add_folders(f))),
+            "ajouter" => shell::pick(self.owner(), dit("Choisir les dossiers à exclure", "Choose the folders to exclude"), true, |f| later(move |u| u.add_folders(f))),
             "retirer" => self.remove_folder(i),
             "analyser" => { self.s.borrow_mut().settings.welcomed = true; self.save_settings(); self.go(HOME) }
             "cocher" => { if let Some(c) = self.s.borrow_mut().checked.get_mut(i) { c.1 = !c.1 } self.fill_clean() }
@@ -250,6 +259,12 @@ impl Ui {
             "ranger" => self.run_tidy(),
             "passe" => self.past(i),
             "theme" => { self.s.borrow_mut().settings.theme = ["windows", "clair", "sombre"][i.min(2)].into(); self.save_settings(); self.view().set_theme(i as i32); self.apply_theme() }
+            "langue" => {
+                { let mut s = self.s.borrow_mut(); s.settings.language = ["windows", "fr", "en"][i.min(2)].into(); (s.analysis, s.copies, s.plan) = (None, None, None); }
+                self.save_settings();
+                self.apply_language();
+                self.show_settings();
+            }
             "regle" => self.toggle_rule(i),
             "regle-retirer" => { { let mut s = self.s.borrow_mut(); if i < s.settings.tidy_rules.len() { s.settings.tidy_rules.remove(i); } s.plan = None; } self.save_settings(); self.show_settings() }
             "proteger" => { { let mut s = self.s.borrow_mut(); s.settings.protect_projects = !s.settings.protect_projects; (s.copies, s.plan) = (None, None); } self.save_settings(); self.show_settings() }
@@ -271,7 +286,7 @@ impl Ui {
     fn read<T: Send + 'static>(self: &Rc<Self>, tab: i32, title: &str, work: impl FnOnce(Progress, &Stop) -> Option<T> + Send + 'static, done: impl FnOnce(&Rc<Ui>, T) + Send + 'static) {
         let stop = Arc::new(Stop::default());
         if let Some(r) = self.s.borrow_mut().reading.replace(stop.clone()) { r.ask() }
-        self.message(tab, title, "", "Arrêter", false, Then::Halt(tab), true);
+        self.message(tab, title, "", dit("Arrêter", "Stop"), false, Then::Halt(tab), true);
         std::thread::spawn(move || {
             let tell = |t: &str| { let (t, stop) = (format!("{t}…"), stop.clone()); later(move |u| if !stop.asked() { u.view().set_sub(t.into()) }) };
             let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(&tell, &stop)));
@@ -301,7 +316,7 @@ impl Ui {
     fn trouble(&self, tab: i32) {
         // L'historique sur le disque fait foi : il a été écrit au fur et à mesure.
         { let mut s = self.s.borrow_mut(); s.history = Some(History::new(&s.data)); }
-        self.message(tab, "Rango a rencontré un problème", "L’action en cours s’est arrêtée. Ce qui était déjà fait est noté.", "Revenir à la vue d’ensemble", true, Then::Go(HOME), false);
+        self.message(tab, dit("Rango a rencontré un problème", "Rango ran into a problem"), dit("L’action en cours s’est arrêtée. Ce qui était déjà fait est noté.", "The current action stopped. What was already done is recorded."), dit("Revenir à la vue d’ensemble", "Back to overview"), true, Then::Go(HOME), false);
     }
 
     /// Relit ce qui a changé. Si trop de temps a passé, la vue d'ensemble montre d'abord les derniers chiffres connus
@@ -310,9 +325,9 @@ impl Ui {
         let (at, ex, keeper) = (self.places(), self.exclusions(), self.keeper.clone());
         if let Some(r) = self.s.borrow_mut().rescan.take() { r.ask() }
         let ex2 = ex.clone();
-        self.read(tab, "Analyse de votre ordinateur", move |p, stop| {
+        self.read(tab, dit("Analyse de votre ordinateur", "Scanning your computer"), move |p, stop| {
             let r = keeper.analyze(&at.drive, &ex, tab == HOME, |e, all| {
-                p(if all { "Lecture de tout le disque. Comptez environ une minute" } else { "Mise à jour depuis la dernière fois" });
+                p(if all { dit("Lecture de tout le disque. Comptez environ une minute", "Reading the whole disk. This takes about a minute") } else { dit("Mise à jour depuis la dernière fois", "Catching up since last time") });
                 analyze::run(&at, e, at.space(), &|_| {}, stop)
             }, stop)?;
             Some(Analysis { fresh: r.fresh, when: r.when, ..r.result })
@@ -322,7 +337,7 @@ impl Ui {
             let n = u.s.borrow().settings.excluded.len();
             let mut s = u.s.borrow_mut();
             let h = s.history.as_mut().unwrap();
-            if h.items.is_empty() { h.note("analyse", "Première analyse", &format!("Rien n’a été modifié. {}", if n == 0 { "Aucun dossier exclu.".into() } else { many(n, "dossier exclu.", "dossiers exclus.") })) }
+            if h.items.is_empty() { h.note("analyse", dit("Première analyse", "First scan"), &dire!("Rien n’a été modifié. {}", "Nothing was changed. {}", if n == 0 { dit("Aucun dossier exclu.", "No excluded folder.").into() } else { many(n, dit("dossier exclu.", "excluded folder."), dit("dossiers exclus.", "excluded folders.")) })) }
             drop(s);
             if fresh { u.save_index(ex2) }
             u.go(tab);
@@ -391,7 +406,7 @@ impl Ui {
     fn fill_folders(&self, added: &[String]) {
         let all = self.s.borrow().settings.excluded.clone();
         // Trois places sur l'étagère : au-delà, la dernière boîte compte les autres.
-        let shelf = if all.len() <= 3 { all.clone() } else { vec![all[all.len() - 1].clone(), all[all.len() - 2].clone(), format!("et {} autres", all.len() - 2)] };
+        let shelf = if all.len() <= 3 { all.clone() } else { vec![all[all.len() - 1].clone(), all[all.len() - 2].clone(), dire!("et {} autres", "and {} more", all.len() - 2)] };
         for (m, want) in [(&self.l.folders, all), (&self.l.shelf, shelf)] {
             for j in (0..m.row_count()).rev() { if m.row_data(j).is_some_and(|r| r.gone || !want.iter().any(|w| w == r.path.as_str())) { m.remove(j); } }
             for (i, w) in want.iter().enumerate() {
@@ -436,13 +451,13 @@ impl Ui {
     pub fn show_home(self: &Rc<Self>) {
         let Some(a) = self.s.borrow().analysis.clone() else { return };
         let v = self.view();
-        let sub = if !a.fresh { format!("Chiffres de la dernière analyse ({}). Mise à jour en cours…", lower(&fmt::when(a.when))) } else {
+        let sub = if !a.fresh { dire!("Chiffres de la dernière analyse ({}). Mise à jour en cours…", "Figures from the last scan ({}). Updating…", lower(&fmt::when(a.when))) } else {
             let ago = (Local::now() - a.when).num_minutes().max(0) as usize;
-            format!("Analyse terminée {}. L’analyse ne modifie rien.", if ago < 1 { "à l’instant".into() } else { format!("il y a {}", many(ago, "minute", "minutes")) })
+            dire!("Analyse terminée {}. L’analyse ne modifie rien.", "Scan finished {}. Scanning changes nothing.", if ago < 1 { dit("à l’instant", "just now").into() } else { dire!("il y a {}", "{} ago", many(ago, dit("minute", "minute"), dit("minutes", "minutes"))) })
         };
-        let title = if a.clean_bytes() > 0 { format!("{} peuvent partir sans toucher à vos fichiers", fmt::size(a.clean_bytes())) } else { "Rien à nettoyer pour l’instant".into() };
-        self.hero(title, sub, fmt::size(a.free), format!("libres sur {}", fmt::size(a.total)));
-        if a.fresh { v.set_link("Analyser à nouveau".into()) }
+        let title = if a.clean_bytes() > 0 { dire!("{} peuvent partir sans toucher à vos fichiers", "{} can go without touching your files", fmt::size(a.clean_bytes())) } else { dit("Rien à nettoyer pour l’instant", "Nothing to clean for now").into() };
+        self.hero(title, sub, fmt::size(a.free), dire!("libres sur {}", "free of {}", fmt::size(a.total)));
+        if a.fresh { v.set_link(dit("Analyser à nouveau", "Scan again").into()) }
 
         let all = (a.boxes.iter().map(|b| b.bytes).sum::<u64>() + a.free).max(1) as f64;
         sync(&self.l.boxes, crates(&a.boxes.iter().collect::<Vec<_>>(), all));
@@ -451,11 +466,11 @@ impl Ui {
         let clean: Vec<_> = a.clean.iter().filter(|g| g.bytes() > 0).map(|g| (g.rule.name(), g.bytes())).collect();
         v.set_most(clean.len().max(a.decide.len()).max(a.keep.len()).max(3) as i32);
         sync(&self.l.groups, vec![
-            group("À nettoyer", a.clean_bytes(), "Se recrée tout seul ou ne sert plus.", 0, clean),
-            group("À vous de voir", a.decide_bytes(), "Vos fichiers les plus lourds. Rango ne les coche jamais à votre place.", 1, a.decide.clone()),
-            group("À garder", a.keep_bytes(), "Utilisé par Windows, vos applications ou vos souvenirs.", 2, a.keep.clone()),
+            group(dit("À nettoyer", "To clean"), a.clean_bytes(), dit("Se recrée tout seul ou ne sert plus.", "Rebuilds itself or is no longer used."), 0, clean),
+            group(dit("À vous de voir", "Up to you"), a.decide_bytes(), dit("Vos fichiers les plus lourds. Rango ne les coche jamais à votre place.", "Your largest files. Rango never ticks them for you."), 1, a.decide.clone()),
+            group(dit("À garder", "To keep"), a.keep_bytes(), dit("Utilisé par Windows, vos applications ou vos souvenirs.", "Used by Windows, your apps or your memories."), 2, a.keep.clone()),
         ]);
-        v.set_unread(format!("{} n’ont pas été analysés\u{a0}: vos dossiers exclus et les fichiers protégés par Windows.", fmt::size(a.unread_bytes())).into());
+        v.set_unread(dire!("{} n’ont pas été analysés\u{a0}: vos dossiers exclus et les fichiers protégés par Windows.", "{} not read: your excluded folders and the files Windows protects.", fmt::size(a.unread_bytes())).into());
         // Après une analyse, les boîtes arrivent une à une sur l'étagère.
         let new = self.s.borrow_mut().seen.replace(Arc::as_ptr(&a)) != Some(Arc::as_ptr(&a));
         if new { v.set_up(false); after(60, |u| u.view().set_up(true)) }
@@ -465,7 +480,7 @@ impl Ui {
     pub fn show_big(&self) {
         let Some(a) = self.s.borrow().analysis.clone() else { return };
         let n = a.big.len();
-        self.hero(if n == 0 { "Aucun fichier de plus de 100 Mo" } else { "Vos fichiers les plus lourds" }, "Double-cliquez pour ouvrir un fichier. Rango ne les supprime pas\u{a0}: à vous de voir.", fmt::size(a.big.iter().map(|f| f.size).sum()), many(n, "fichier", "fichiers"));
+        self.hero(if n == 0 { dit("Aucun fichier de plus de 100 Mo", "No file over 100 MB") } else { dit("Vos fichiers les plus lourds", "Your largest files") }, dit("Double-cliquez pour ouvrir un fichier. Rango ne les supprime pas\u{a0}: à vous de voir.", "Double-click a file to open it. Rango does not delete these: it is up to you."), fmt::size(a.big.iter().map(|f| f.size).sum()), many(n, dit("fichier", "file"), dit("fichiers", "files")));
         sync(&self.l.files, a.big.iter().map(|f| self.file(&f.path, name(&f.path), parent(&f.path).unwrap_or(""), fmt::size(f.size))).collect());
         self.show(screen::BIG, HOME);
     }
@@ -474,7 +489,7 @@ impl Ui {
 
     pub fn show_clean(self: &Rc<Self>) {
         let Some(a) = self.s.borrow().analysis.clone() else { return };
-        self.hero("Choisissez ce qui part", "L’étagère montre la place que vous aurez après.", "", "libres après nettoyage");
+        self.hero(dit("Choisissez ce qui part", "Choose what goes"), dit("L’étagère montre la place que vous aurez après.", "The shelf shows the room you will have afterwards."), "", dit("libres après nettoyage", "free after cleaning"));
         self.fill_clean();
         self.show(screen::CLEAN, CLEAN);
         // Qui se sert de ces fichiers en ce moment ? Vérifié à part, pour ne pas retenir l'écran.
@@ -483,7 +498,7 @@ impl Ui {
             for g in a.clean.iter().filter(|g| g.rule != Rule::Temp) {
                 let mut apps: Vec<String> = vec![];
                 for u in &g.units { if let Some(x) = clean::in_use_by(u) && !apps.contains(&x) { apps.push(x) } }
-                if !apps.is_empty() { warned.insert(g.rule.name(), format!("Fermez {}{} avant de nettoyer", apps[..apps.len().min(3)].join(", "), if apps.len() > 3 { "…" } else { "" })); }
+                if !apps.is_empty() { warned.insert(g.rule.name(), dire!("Fermez {}{} avant de nettoyer", "Close {}{} before cleaning", apps[..apps.len().min(3)].join(", "), if apps.len() > 3 { "…" } else { "" })); }
             }
             later(move |u| {
                 if u.s.borrow().analysis.as_ref().is_none_or(|b| !Arc::ptr_eq(&a, b)) { return }
@@ -506,10 +521,10 @@ impl Ui {
         v.set_stay(((a.clean_bytes() - chosen) as f64 / all) as f32);
         v.set_room(((a.free + chosen) as f64 / all) as f32);
         v.set_free_after(mega(a.free + chosen));
-        v.set_go_text(if chosen > 0 { format!("Vérifier avant de nettoyer {}", fmt::size(chosen)).into() } else { "Rien n’est coché".into() });
+        v.set_go_text(if chosen > 0 { dire!("Vérifier avant de nettoyer {}", "Review before cleaning {}", fmt::size(chosen)).into() } else { dit("Rien n’est coché", "Nothing is ticked").into() });
         v.set_go_on(chosen > 0);
-        v.set_all_text(if s.checked.iter().all(|c| c.1) { "Tout décocher" } else { "Tout cocher" }.into());
-        v.set_foot("Les caches, rendus et fichiers temporaires sont effacés directement. Les restes d’installation passent par la Corbeille.".into());
+        v.set_all_text(if s.checked.iter().all(|c| c.1) { dit("Tout décocher", "Untick all") } else { dit("Tout cocher", "Tick all") }.into());
+        v.set_foot(dit("Les caches, rendus et fichiers temporaires sont effacés directement. Les restes d’installation passent par la Corbeille.", "Caches, renders and temporary files are erased directly. Installer leftovers go to the Recycle Bin.").into());
     }
 
     pub fn show_confirm(&self) {
@@ -522,10 +537,10 @@ impl Ui {
         let binned: u64 = chosen.iter().filter(|g| !g.rule.permanent()).map(|g| g.bytes()).sum();
         if total == 0 { return }
         let v = self.view();
-        self.hero(format!("Nettoyer {}\u{a0}?", fmt::size(total)), "Vérifiez une dernière fois. Vos dossiers exclus ne sont pas concernés.", fmt::size(free + total), "libres après");
+        self.hero(dire!("Nettoyer {}\u{a0}?", "Clean {}?", fmt::size(total)), dit("Vérifiez une dernière fois. Vos dossiers exclus ne sont pas concernés.", "Check one last time. Your excluded folders are not affected."), fmt::size(free + total), dit("libres après", "free afterwards"));
         sync(&self.l.cleans, chosen.iter().map(|g| clean_row(g, true, "")).collect());
-        v.set_note(if binned > 0 { format!("Les {} mis à la Corbeille ne seront libérés qu’une fois celle-ci vidée.", fmt::size(binned)).into() } else { "".into() });
-        v.set_first(format!("Nettoyer {}", fmt::size(total)).into());
+        v.set_note(if binned > 0 { dire!("Les {} mis à la Corbeille ne seront libérés qu’une fois celle-ci vidée.", "The {} sent to the Recycle Bin will only be freed once you empty it.", fmt::size(binned)).into() } else { "".into() });
+        v.set_first(dire!("Nettoyer {}", "Clean {}", fmt::size(total)).into());
         self.s.borrow_mut().chosen = chosen;
         self.show(screen::CONFIRM, CLEAN);
     }
@@ -533,7 +548,7 @@ impl Ui {
     pub fn run_clean(self: &Rc<Self>) {
         let (chosen, ex, mut history) = { let s = self.s.borrow(); (s.chosen.clone(), self.exclusions(), s.history.clone().unwrap()) };
         if chosen.is_empty() { return }
-        self.write(CLEAN, "Nettoyage en cours", move |p| { let r = clean::clean(&chosen, &ex, &mut history, p, &bin::RecycleBin); (r, history) }, |u, (r, history)| {
+        self.write(CLEAN, dit("Nettoyage en cours", "Cleaning"), move |p| { let r = clean::clean(&chosen, &ex, &mut history, p, &bin::RecycleBin); (r, history) }, |u, (r, history)| {
             u.s.borrow_mut().history = Some(history);
             let (total, free) = u.places().space();
             u.show_result(&r, free, total);
@@ -544,17 +559,17 @@ impl Ui {
         let v = self.view();
         let left = !r.skipped.is_empty();
         let count = r.freed > 0;
-        self.hero(if r.files > 0 { format!("{} récupérés", fmt::size(r.freed)) } else { "Rien de plus à récupérer".into() }, if left { "Une partie est restée en place, le reste est nettoyé." } else { "Tout est nettoyé." },
-            if count { String::new() } else { fmt::size(free) }, format!("libres sur {}", fmt::size(total)));
+        self.hero(if r.files > 0 { dire!("{} récupérés", "{} freed", fmt::size(r.freed)) } else { dit("Rien de plus à récupérer", "Nothing more to free").into() }, if left { dit("Une partie est restée en place, le reste est nettoyé.", "Some items stayed in place, the rest is clean.") } else { dit("Tout est nettoyé.", "Everything is clean.") },
+            if count { String::new() } else { fmt::size(free) }, dire!("libres sur {}", "free of {}", fmt::size(total)));
         v.set_count_from(if count { mega(free.saturating_sub(r.freed)) } else { 0.0 });
         v.set_count_to(if count { mega(free) } else { 0.0 });
         let mut why: Vec<(&str, u64)> = vec![];
         for s in &r.skipped { match why.iter_mut().find(|w| w.0 == s.reason) { Some(w) => w.1 += s.bytes, None => why.push((&s.reason, s.bytes)) } }
         why.sort_by_key(|w| std::cmp::Reverse(w.1));
         let why: Vec<String> = why.iter().take(3).map(|w| format!("{}.", w.0)).collect();
-        v.set_warn_title(if left { format!("{} sont restés en place", fmt::size(r.skipped_bytes())).into() } else { "".into() });
-        v.set_warn(format!("{} Fermez vos applications, puis réessayez.", why.join(" ")).into());
-        self.end(if r.recycled > 0 { format!("{} attendent dans la Corbeille. Videz-la pour les récupérer aussi.", fmt::size(r.recycled)) } else { String::new() }, ("Passer aux doublons", Then::Go(COPIES)), ("Voir le détail", Then::Go(HISTORY)));
+        v.set_warn_title(if left { dire!("{} sont restés en place", "{} stayed in place", fmt::size(r.skipped_bytes())).into() } else { "".into() });
+        v.set_warn(dire!("{} Fermez vos applications, puis réessayez.", "{} Close your apps, then try again.", why.join(" ")).into());
+        self.end(if r.recycled > 0 { dire!("{} attendent dans la Corbeille. Videz-la pour les récupérer aussi.", "{} are waiting in the Recycle Bin. Empty it to free them too.", fmt::size(r.recycled)) } else { String::new() }, (dit("Passer aux doublons", "Go to duplicates"), Then::Go(COPIES)), (dit("Voir le détail", "See details"), Then::Go(HISTORY)));
         self.show(screen::OUTCOME, CLEAN);
     }
 
@@ -572,14 +587,14 @@ impl Ui {
 
     fn find_copies(self: &Rc<Self>) {
         let (at, ex, protect, keeper) = (self.places(), self.exclusions(), self.s.borrow().settings.protect_projects, self.keeper.clone());
-        self.read(COPIES, "Recherche des doublons", move |p, stop| keeper.read(&ex, |e| dup::find(&at, e, protect, p, stop), stop), |u, c| { u.set_copies(c, 0); u.show_copies() });
+        self.read(COPIES, dit("Recherche des doublons", "Looking for duplicates"), move |p, stop| keeper.read(&ex, |e| dup::find(&at, e, protect, p, stop), stop), |u, c| { u.set_copies(c, 0); u.show_copies() });
     }
 
     pub fn set_copies(&self, c: Scan, group: usize) { let mut s = self.s.borrow_mut(); s.copies = Some(c); (s.group, s.shown, s.confirm, s.before) = (group, 100, false, None); }
 
     pub fn show_copies(&self) {
         let empty = self.s.borrow().copies.as_ref().is_none_or(|c| c.groups.is_empty());
-        if empty { return self.message(COPIES, "Aucun doublon à supprimer", "Vos dossiers personnels ne contiennent pas de copie identique de plus de 100 Ko.", "Chercher à nouveau", false, Then::SearchAgain, false) }
+        if empty { return self.message(COPIES, dit("Aucun doublon à supprimer", "No duplicate to remove"), dit("Vos dossiers personnels ne contiennent pas de copie identique de plus de 100 Ko.", "Your personal folders hold no identical copy over 100 KB."), dit("Chercher à nouveau", "Search again"), false, Then::SearchAgain, false) }
         if self.view().get_tab() != COPIES { self.clear_pics() }
         let (groups, current, at, shown, all, confirm, unreadable, protect) = {
             let mut s = self.s.borrow_mut();
@@ -592,22 +607,22 @@ impl Ui {
         let v = self.view();
         let copies: usize = groups.iter().map(|g| g.leaving().count()).sum();
         let gain: u64 = groups.iter().map(CopyGroup::gain).sum();
-        self.hero("Gardez un exemplaire, libérez le reste", "Ces copies sont strictement identiques, comparées octet par octet.", fmt::size(gain), "à récupérer");
+        self.hero(dit("Gardez un exemplaire, libérez le reste", "Keep one copy, free the rest"), dit("Ces copies sont strictement identiques, comparées octet par octet.", "These copies are strictly identical, compared byte by byte."), fmt::size(gain), dit("à récupérer", "to free"));
         sync(&self.l.copies, groups.iter().enumerate().map(|(i, g)| CopyRow {
-            file: self.file(&g.copies[g.keep].path, g.name(), many(g.copies.len(), "exemplaire", "exemplaires"), if g.keep_all { "Tout gardé".into() } else { fmt::size(g.gain()) }), on: i == current,
+            file: self.file(&g.copies[g.keep].path, g.name(), many(g.copies.len(), dit("exemplaire", "copy"), dit("exemplaires", "copies")), if g.keep_all { dit("Tout gardé", "All kept").into() } else { fmt::size(g.gain()) }), on: i == current,
         }).collect());
-        v.set_more(if all > shown { format!("Afficher la suite ({})", all - shown).into() } else { "".into() });
+        v.set_more(if all > shown { dire!("Afficher la suite ({})", "Show more ({})", all - shown).into() } else { "".into() });
         let g = &groups[current];
         sync(&self.l.exemplars, g.copies.iter().enumerate().map(|(i, c)| Exemplar { file: self.file(&c.path, at.label(&c.path), c.protected.clone().unwrap_or_default(), ""), on: i == g.keep, stays: i == g.keep || c.protected.is_some() || g.keep_all }).collect());
         v.set_copy_name(g.name().into());
         v.set_keep_all(g.keep_all);
         v.set_confirm(confirm);
-        v.set_go_text(if copies > 0 { "Mettre les copies à la Corbeille" } else { "Rien ne part" }.into());
+        v.set_go_text(if copies > 0 { dit("Mettre les copies à la Corbeille", "Move the copies to the Recycle Bin") } else { dit("Rien ne part", "Nothing goes") }.into());
         v.set_go_on(copies > 0);
-        v.set_foot(if confirm { format!("{} à la Corbeille, soit {}. Un exemplaire de chaque fichier reste.", many(copies, "copie va", "copies vont"), fmt::size(gain)) }
-            else if !protect { "La protection des montages est coupée dans les réglages.".into() }
-            else if unreadable > 0 { format!("{}\u{a0}: vérifiez leurs fichiers avant de continuer.", many(unreadable, "projet vidéo n’a pas pu être lu", "projets vidéo n’ont pas pu être lus")) }
-            else { "Les copies liées à un montage ou à votre fond d’écran restent en place.".into() }.into());
+        v.set_foot(if confirm { dire!("{} à la Corbeille, soit {}. Un exemplaire de chaque fichier reste.", "{} to the Recycle Bin, {} in all. One copy of each file stays.", many(copies, dit("copie va", "copy goes"), dit("copies vont", "copies go")), fmt::size(gain)) }
+            else if !protect { dit("La protection des montages est coupée dans les réglages.", "Video project protection is turned off in the settings.").into() }
+            else if unreadable > 0 { dire!("{}\u{a0}: vérifiez leurs fichiers avant de continuer.", "{}: check their files before you go on.", many(unreadable, dit("projet vidéo n’a pas pu être lu", "video project could not be read"), dit("projets vidéo n’ont pas pu être lus", "video projects could not be read"))) }
+            else { dit("Les copies liées à un montage ou à votre fond d’écran restent en place.", "Copies used by a video project or as your wallpaper stay in place.").into() }.into());
         self.show(screen::COPIES, COPIES);
     }
 
@@ -642,12 +657,12 @@ impl Ui {
             let Some(c) = &s.copies else { return };
             (c.groups.iter().take(s.shown).cloned().collect::<Vec<_>>(), self.exclusions(), s.history.clone().unwrap())
         };
-        self.write(COPIES, "Les copies partent à la Corbeille", move |p| { let r = dup::remove(&groups, &ex, &mut history, p, &bin::RecycleBin); (r, history) }, |u, (r, history)| {
+        self.write(COPIES, dit("Les copies partent à la Corbeille", "Moving the copies to the Recycle Bin"), move |p| { let r = dup::remove(&groups, &ex, &mut history, p, &bin::RecycleBin); (r, history) }, |u, (r, history)| {
             u.s.borrow_mut().history = Some(history);
-            u.hero(if r.files > 0 { format!("{} à la Corbeille", many(r.files, "copie", "copies")) } else { "Rien n’a bougé".into() }, "Vous pouvez tout restaurer depuis l’historique, tant que la Corbeille n’est pas vidée.", fmt::size(r.recycled), "à récupérer en la vidant");
+            u.hero(if r.files > 0 { dire!("{} à la Corbeille", "{} in the Recycle Bin", many(r.files, dit("copie", "copy"), dit("copies", "copies"))) } else { dit("Rien n’a bougé", "Nothing moved").into() }, dit("Vous pouvez tout restaurer depuis l’historique, tant que la Corbeille n’est pas vidée.", "You can restore everything from the history, as long as the Recycle Bin is not emptied."), fmt::size(r.recycled), dit("à récupérer en la vidant", "to free by emptying it"));
             u.plain_end();
             let n = r.skipped.len();
-            u.end(if n > 0 { format!("{} en place\u{a0}: {}.", many(n, "copie est restée", "copies sont restées"), reasons(&r.skipped)) } else { String::new() }, ("Voir l’historique", Then::Go(HISTORY)), ("Revenir à la vue d’ensemble", Then::Go(HOME)));
+            u.end(if n > 0 { dire!("{} en place\u{a0}: {}.", "{} in place: {}.", many(n, dit("copie est restée", "copy stayed"), dit("copies sont restées", "copies stayed")), reasons(&r.skipped)) } else { String::new() }, (dit("Voir l’historique", "See history"), Then::Go(HISTORY)), (dit("Revenir à la vue d’ensemble", "Back to overview"), Then::Go(HOME)));
             u.show(screen::OUTCOME, COPIES);
         });
     }
@@ -660,32 +675,32 @@ impl Ui {
         let Some(p) = self.s.borrow().plan.clone() else { return };
         let at = self.places();
         if p.groups.is_empty() && p.asks.is_empty() {
-            let sub = if p.protected > 0 { format!("{} en place.", many(p.protected, "fichier isolé sert à vos montages ou de fond d’écran\u{a0}: il reste", "fichiers isolés servent à vos montages ou de fond d’écran\u{a0}: ils restent")) } else { "Aucun fichier isolé dans Téléchargements ni sur le Bureau.".into() };
-            return self.message(TIDY, "Tout est à sa place", &sub, "Vérifier à nouveau", false, Then::TidyAgain, false);
+            let sub = if p.protected > 0 { dire!("{} en place.", "{} in place.", many(p.protected, dit("fichier isolé sert à vos montages ou de fond d’écran\u{a0}: il reste", "loose file is used by your video projects or as wallpaper: it stays"), dit("fichiers isolés servent à vos montages ou de fond d’écran\u{a0}: ils restent", "loose files are used by your video projects or as wallpaper: they stay"))) } else { dit("Aucun fichier isolé dans Téléchargements ni sur le Bureau.", "No loose file in Downloads or on the Desktop.").into() };
+            return self.message(TIDY, dit("Tout est à sa place", "Everything is in its place"), &sub, dit("Vérifier à nouveau", "Check again"), false, Then::TidyAgain, false);
         }
         if self.view().get_tab() != TIDY { self.clear_pics() }
         let open = { let mut s = self.s.borrow_mut(); s.open.resize(p.groups.len(), false); s.open.clone() };
         let v = self.view();
         let n = p.groups.iter().filter(|g| g.on).map(|g| g.files.len()).sum::<usize>() + p.asks.iter().filter(|a| a.to.is_some()).count();
-        self.hero(match n { 0 => "Aucun fichier choisi".into(), 1 => "1 fichier à remettre à sa place".into(), _ => format!("{} à remettre à leur place", many(n, "fichier", "fichiers")) },
-            "Voici l’aperçu. Rien ne bouge avant votre accord, et tout peut être annulé.", if p.asks.is_empty() { String::new() } else { p.asks.len().to_string() }, if p.asks.len() > 1 { "fichiers à classer vous-même" } else { "fichier à classer vous-même" });
+        self.hero(match n { 0 => dit("Aucun fichier choisi", "No file selected").into(), 1 => dit("1 fichier à remettre à sa place", "1 file to put back in its place").into(), _ => dire!("{} à remettre à leur place", "{} to put back in their place", many(n, dit("fichier", "file"), dit("fichiers", "files"))) },
+            dit("Voici l’aperçu. Rien ne bouge avant votre accord, et tout peut être annulé.", "Here is the preview. Nothing moves until you agree, and everything can be undone."), if p.asks.is_empty() { String::new() } else { p.asks.len().to_string() }, if p.asks.len() > 1 { dit("fichiers à classer vous-même", "files to sort yourself") } else { dit("fichier à classer vous-même", "file to sort yourself") });
         sync(&self.l.tidies, p.groups.iter().zip(&open).map(|(g, &open)| {
             let mut from: Vec<String> = vec![];
             for f in &g.files { let l = at.label(parent(&f.path).unwrap_or("")); if !from.contains(&l) { from.push(l) } }
             TidyRow {
-                name: g.label.as_str().into(), from: from.join(" et ").into(), to: at.label(&g.to).into(), on: g.on, open,
+                name: g.label.as_str().into(), from: from.join(dit(" et ", " and ")).into(), to: at.label(&g.to).into(), on: g.on, open,
                 files: model(if open { g.files.iter().take(200).map(|f| self.file(&f.path, format!("{}, {}", name(&f.path), fmt::size(f.size)), "", "")).collect() } else { vec![] }),
-                more: if g.files.len() > 200 { format!("et {} autres", g.files.len() - 200).into() } else { "".into() },
+                more: if g.files.len() > 200 { dire!("et {} autres", "and {} more", g.files.len() - 200).into() } else { "".into() },
             }
         }).collect());
         sync(&self.l.asks, p.asks.iter().map(|a| AskRow {
             file: self.file(&a.file.path, name(&a.file.path), format!("{}, {}", at.label(parent(&a.file.path).unwrap_or("")), fmt::size(a.file.size)), ""),
-            choices: model(a.choices.iter().map(|c| at.label(c).into()).chain(["Laisser en place".into(), "Choisir un dossier…".into()]).collect()),
+            choices: model(a.choices.iter().map(|c| at.label(c).into()).chain([dit("Laisser en place", "Leave in place").into(), dit("Choisir un dossier…", "Choose a folder…").into()]).collect()),
             index: a.to.as_ref().and_then(|t| a.choices.iter().position(|c| c == t)).unwrap_or(a.choices.len()) as i32,
-            always: a.always, hint: format!("Pour les prochains fichiers .{} trouvés au même endroit", disk::ext(&a.file.path)).into(),
+            always: a.always, hint: dire!("Pour les prochains fichiers .{} trouvés au même endroit", "For the next .{} files found in the same place", disk::ext(&a.file.path)).into(),
         }).collect());
-        v.set_ask_title(if p.asks.len() == 1 { "Où ranger ce fichier\u{a0}?".into() } else { format!("Où ranger ces {} fichiers\u{a0}?", p.asks.len()).into() });
-        v.set_foot(if p.protected > 0 { format!("{}.", many(p.protected, "fichier utilisé par vos montages ou votre fond d’écran reste où il est", "fichiers utilisés par vos montages ou votre fond d’écran restent où ils sont")).into() } else { "Les fichiers déjà rangés dans un sous-dossier ne bougent jamais.".into() });
+        v.set_ask_title(if p.asks.len() == 1 { dit("Où ranger ce fichier\u{a0}?", "Where should this file go?").into() } else { dire!("Où ranger ces {} fichiers\u{a0}?", "Where should these {} files go?", p.asks.len()).into() });
+        v.set_foot(if p.protected > 0 { format!("{}.", many(p.protected, dit("fichier utilisé par vos montages ou votre fond d’écran reste où il est", "file used by your video projects or wallpaper stays where it is"), dit("fichiers utilisés par vos montages ou votre fond d’écran restent où ils sont", "files used by your video projects or wallpaper stay where they are"))).into() } else { dit("Les fichiers déjà rangés dans un sous-dossier ne bougent jamais.", "Files already sorted into a subfolder never move.").into() });
         v.set_go_on(n > 0);
         self.show(screen::TIDY, TIDY);
     }
@@ -697,10 +712,10 @@ impl Ui {
             if n <= a.choices.len() { a.to = a.choices.get(n).cloned(); None } else { Some(a.file.path.clone()) }
         };
         let Some(file) = file else { return self.show_tidy() };
-        shell::pick(self.owner(), &format!("Où ranger {} ?", name(&file)), false, move |f| later(move |u| {
+        shell::pick(self.owner(), &dire!("Où ranger {} ?", "Where should {} go?", name(&file)), false, move |f| later(move |u| {
             let folder = disk::normalize(&f[0]);
-            if u.exclusions().contains(&folder) { return shell::tell(u.owner(), "Ce dossier est exclu : Rango n’y touche pas.".into()) }
-            if !tidy::same_drive(&folder, &file) { return shell::tell(u.owner(), "Choisissez un dossier du même disque que le fichier.".into()) }
+            if u.exclusions().contains(&folder) { return shell::tell(u.owner(), dit("Ce dossier est exclu : Rango n’y touche pas.", "This folder is excluded: Rango does not touch it.").into()) }
+            if !tidy::same_drive(&folder, &file) { return shell::tell(u.owner(), dit("Choisissez un dossier du même disque que le fichier.", "Choose a folder on the same disk as the file.").into()) }
             if let Some(a) = u.s.borrow_mut().plan.as_mut().and_then(|p| p.asks.iter_mut().find(|a| a.file.path == file)) {
                 if !a.choices.iter().any(|c| same(c, &folder)) { a.choices.insert(0, folder.clone()) }
                 a.to = a.choices.iter().find(|c| same(c, &folder)).cloned();
@@ -721,28 +736,28 @@ impl Ui {
             (plan, Exclusions::new(&s.settings.excluded), s.history.clone().unwrap())
         };
         self.save_settings();
-        self.write(TIDY, "Rangement en cours", move |p| { let r = tidy::apply(&plan, &ex, &mut history, p); (r, history) }, |u, (r, history)| {
+        self.write(TIDY, dit("Rangement en cours", "Tidying"), move |p| { let r = tidy::apply(&plan, &ex, &mut history, p); (r, history) }, |u, (r, history)| {
             u.s.borrow_mut().history = Some(history);
-            u.hero(if r.moved == 0 { "Rien n’a bougé".into() } else { many(r.moved, "fichier rangé", "fichiers rangés") }, "Aucun fichier n’a été remplacé ni supprimé.", "", "");
+            u.hero(if r.moved == 0 { dit("Rien n’a bougé", "Nothing moved").into() } else { many(r.moved, dit("fichier rangé", "file tidied"), dit("fichiers rangés", "files tidied")) }, dit("Aucun fichier n’a été remplacé ni supprimé.", "No file was overwritten or deleted."), "", "");
             u.plain_end();
             let n = r.skipped.len();
-            let second = r.history.map_or(("", Then::Nothing), |id| ("Annuler ce rangement", Then::Undo(id)));
-            u.end(if n > 0 { format!("{} en place\u{a0}: {}.", many(n, "fichier est resté", "fichiers sont restés"), reasons(&r.skipped)) } else { String::new() }, ("Voir l’historique", Then::Go(HISTORY)), second);
+            let second = r.history.map_or(("", Then::Nothing), |id| (dit("Annuler ce rangement", "Undo this tidying"), Then::Undo(id)));
+            u.end(if n > 0 { dire!("{} en place\u{a0}: {}.", "{} in place: {}.", many(n, dit("fichier est resté", "file stayed"), dit("fichiers sont restés", "files stayed")), reasons(&r.skipped)) } else { String::new() }, (dit("Voir l’historique", "See history"), Then::Go(HISTORY)), second);
             u.show(screen::OUTCOME, TIDY);
         });
     }
 
     fn undo(self: &Rc<Self>, id: &str) {
         let (moves, id) = (self.s.borrow().history.as_ref().unwrap().moves(id), id.to_string());
-        self.write(HISTORY, "Annulation en cours", move |_| tidy::undo(&moves), move |u, (back, missing)| {
+        self.write(HISTORY, dit("Annulation en cours", "Undoing"), move |_| tidy::undo(&moves), move |u, (back, missing)| {
             let gone = missing.len();
             u.change(&id, |i| {
                 if gone == 0 {
-                    (i.restored, i.title) = (true, "Rangement annulé".into());
-                    i.detail = if back == 1 { "Le fichier a retrouvé sa place d’origine.".into() } else { format!("Les {back} fichiers ont retrouvé leur place d’origine.") };
-                } else { i.detail = format!("{back} remis en place, {gone} introuvables ou déjà remplacés.") }
+                    (i.restored, i.title) = (true, dit("Rangement annulé", "Tidying undone").into());
+                    i.detail = if back == 1 { dit("Le fichier a retrouvé sa place d’origine.", "The file is back in its original place.").into() } else { dire!("Les {back} fichiers ont retrouvé leur place d’origine.", "The {back} files are back in their original place.") };
+                } else { i.detail = dire!("{back} remis en place, {gone} introuvables ou déjà remplacés.", "{back} put back, {gone} not found or already replaced.") }
             });
-            u.show_history(&if gone == 0 { String::new() } else { format!("{} pu revenir\u{a0}: déplacé ou supprimé depuis, ou un fichier du même nom est déjà là.", many(gone, "fichier n’a pas", "fichiers n’ont pas")) });
+            u.show_history(&if gone == 0 { String::new() } else { dire!("{} pu revenir\u{a0}: déplacé ou supprimé depuis, ou un fichier du même nom est déjà là.", "{} go back: moved or deleted since, or a file with the same name is already there.", many(gone, dit("fichier n’a pas", "file could not"), dit("fichiers n’ont pas", "files could not"))) });
         });
     }
 
@@ -758,14 +773,14 @@ impl Ui {
     pub fn show_history(&self, message: &str) {
         let s = self.s.borrow();
         let h = s.history.as_ref().unwrap();
-        self.hero("Tout ce que Rango a fait", "Chaque action est notée, avec la liste complète des fichiers.", fmt::size(h.total_freed()), "récupérés depuis le début");
+        self.hero(dit("Tout ce que Rango a fait", "Everything Rango has done"), dit("Chaque action est notée, avec la liste complète des fichiers.", "Every action is recorded, with the full list of files."), fmt::size(h.total_freed()), dit("récupérés depuis le début", "freed since the start"));
         self.view().set_message(message.into());
         sync(&self.l.pasts, h.items.iter().map(|i| Past {
             when: fmt::when(i.when).into(), title: i.title.as_str().into(), detail: i.detail.as_str().into(),
             action: match i.kind.as_str() {
-                "doublons" if !i.restored => "Restaurer",
-                "rangement" => if i.restored { "Ranger à nouveau" } else { "Annuler ce rangement" },
-                _ => if h.has_list(&i.id) { "Voir la liste" } else { "" },
+                "doublons" if !i.restored => dit("Restaurer", "Restore"),
+                "rangement" => if i.restored { dit("Ranger à nouveau", "Tidy again") } else { dit("Annuler ce rangement", "Undo this tidying") },
+                _ => if h.has_list(&i.id) { dit("Voir la liste", "See the list") } else { "" },
             }.into(),
         }).collect());
         drop(s);
@@ -777,15 +792,15 @@ impl Ui {
         match i.kind.as_str() {
             "doublons" if !i.restored => {
                 let files = self.s.borrow().history.as_ref().unwrap().recycled_files(&i.id);
-                self.write(HISTORY, "Restauration en cours", move |_| bin::restore(&files), move |u, (back, missing)| {
+                self.write(HISTORY, dit("Restauration en cours", "Restoring"), move |_| bin::restore(&files), move |u, (back, missing)| {
                     let gone = missing.len();
                     if back > 0 {
                         u.change(&i.id, |i| {
                             i.restored = gone == 0;
-                            i.detail = if gone == 0 { format!("{} à sa place d’origine.", many(back, "copie remise", "copies remises")) } else { format!("{back} remises en place, {gone} introuvables dans la Corbeille.") };
+                            i.detail = if gone == 0 { dire!("{} à sa place d’origine.", "{} in the original place.", many(back, dit("copie remise", "copy put back"), dit("copies remises", "copies put back"))) } else { dire!("{back} remises en place, {gone} introuvables dans la Corbeille.", "{back} put back, {gone} not found in the Recycle Bin.") };
                         });
                     }
-                    u.show_history(&if gone == 0 { String::new() } else { format!("{} pu revenir\u{a0}: la Corbeille a été vidée, ou un fichier du même nom est déjà là.", many(gone, "fichier n’a pas", "fichiers n’ont pas")) });
+                    u.show_history(&if gone == 0 { String::new() } else { dire!("{} pu revenir\u{a0}: la Corbeille a été vidée, ou un fichier du même nom est déjà là.", "{} go back: the Recycle Bin was emptied, or a file with the same name is already there.", many(gone, dit("fichier n’a pas", "file could not"), dit("fichiers n’ont pas", "files could not"))) });
                 });
             }
             "rangement" => if i.restored { self.go(TIDY) } else { self.undo(&i.id) },
@@ -800,11 +815,12 @@ impl Ui {
         let size = self.keeper.size();
         let v = self.view();
         let s = self.s.borrow();
+        v.set_language(match s.settings.language.as_str() { "fr" => 1, "en" => 2, _ => 0 });
         v.set_theme(match s.settings.theme.as_str() { "clair" => 1, "sombre" => 2, _ => 0 });
         v.set_protect(s.settings.protect_projects);
-        v.set_index_note(format!("{} sur ce PC uniquement. Il évite de tout relire à chaque fois.", if size > 0 { format!("{}, gardé", fmt::size(size)) } else { "Créé à la première analyse et gardé".into() }).into());
-        let own = s.settings.tidy_rules.iter().map(|r| RuleRow { name: format!("Les {} de {}", r.extension, s.places.label(&r.from)).into(), to: r.to.as_ref().map_or("restent en place".into(), |t| format!("vont dans {}", s.places.label(t))).into(), on: r.on, own: true });
-        let usual = tidy::KINDS.iter().filter_map(|k| Some(RuleRow { name: k.rule.into(), to: format!("vont dans {}", s.places.label(&k.destination(&s.places)?)).into(), on: !s.settings.tidy_off.iter().any(|o| o == k.id), own: false }));
+        v.set_index_note(dire!("{} sur ce PC uniquement. Il évite de tout relire à chaque fois.", "{} on this PC only. It saves reading everything again each time.", if size > 0 { dire!("{}, gardé", "{}, kept", fmt::size(size)) } else { dit("Créé à la première analyse et gardé", "Created at the first scan and kept").into() }).into());
+        let own = s.settings.tidy_rules.iter().map(|r| RuleRow { name: dire!("Les {} de {}", "{} files from {}", r.extension, s.places.label(&r.from)).into(), to: r.to.as_ref().map_or(dit("restent en place", "stay in place").into(), |t| dire!("vont dans {}", "go to {}", s.places.label(t))).into(), on: r.on, own: true });
+        let usual = tidy::KINDS.iter().filter_map(|k| Some(RuleRow { name: k.rule().into(), to: dire!("vont dans {}", "go to {}", s.places.label(&k.destination(&s.places)?)).into(), on: !s.settings.tidy_off.iter().any(|o| o == k.id), own: false }));
         sync(&self.l.rules, own.chain(usual).collect());
         drop(s);
         self.show(screen::SETTINGS, SETTINGS);
@@ -847,7 +863,7 @@ fn crates(boxes: &[&analyze::Block], all: f64) -> Vec<Crate> {
 }
 
 fn clean_row(g: &clean::Group, on: bool, warn: &str) -> CleanRow {
-    CleanRow { name: g.rule.name().into(), after: g.rule.after().into(), how: if g.rule.permanent() { "Effacé définitivement" } else { "Mis à la Corbeille" }.into(), size: fmt::size(g.bytes()).into(), warn: warn.into(), on }
+    CleanRow { name: g.rule.name().into(), after: g.rule.after().into(), how: if g.rule.permanent() { dit("Effacé définitivement", "Erased for good") } else { dit("Mis à la Corbeille", "Moved to Recycle Bin") }.into(), size: fmt::size(g.bytes()).into(), warn: warn.into(), on }
 }
 
 /// Le dossier où Rango garde ses réglages, sans barre finale.

@@ -1,6 +1,8 @@
 //! La liste fermée de ce que Rango a le droit de nettoyer. Rien d'autre n'est jamais supprimé par l'écran Nettoyer.
 //! Volontairement absents : le magasin pnpm (des installations globales y sont liées), Package Cache
 //! (nécessaire pour désinstaller) et les dossiers de compilation des projets.
+use crate::engine::dit;
+use crate::dire;
 use super::{Outcome, Progress, Stop, bin::Recycler, disk::*, fmt, store::{History, Pending}};
 use std::fs;
 use windows::Win32::{Foundation::CloseHandle, System::Diagnostics::ToolHelp::*};
@@ -11,15 +13,15 @@ pub enum Rule { Caches, Dev, Renders, Temp, Installers }
 
 impl Rule {
     pub fn name(self) -> &'static str {
-        match self { Rule::Caches => "Caches des applications", Rule::Dev => "Outils de développement", Rule::Renders => "Rendus de montage vidéo", Rule::Temp => "Fichiers temporaires", Rule::Installers => "Restes d’installation" }
+        match self { Rule::Caches => dit("Caches des applications", "App caches"), Rule::Dev => dit("Outils de développement", "Developer tools"), Rule::Renders => dit("Rendus de montage vidéo", "Video editing renders"), Rule::Temp => dit("Fichiers temporaires", "Temporary files"), Rule::Installers => dit("Restes d’installation", "Installer leftovers") }
     }
     pub fn after(self) -> &'static str {
         match self {
-            Rule::Caches => "Certaines applis seront plus lentes à leur prochaine ouverture.",
-            Rule::Dev => "Les paquets seront retéléchargés au besoin.",
-            Rule::Renders => "Les aperçus seront recalculés. Vos montages ne changent pas.",
-            Rule::Temp => "Rien à faire. Les fichiers récents ou en cours d’utilisation sont ignorés.",
-            Rule::Installers => "Rien à faire. Les logiciels restent installés.",
+            Rule::Caches => dit("Certaines applis seront plus lentes à leur prochaine ouverture.", "Some apps will be slower the next time they open."),
+            Rule::Dev => dit("Les paquets seront retéléchargés au besoin.", "Packages will be downloaded again when needed."),
+            Rule::Renders => dit("Les aperçus seront recalculés. Vos montages ne changent pas.", "Previews will be rendered again. Your projects do not change."),
+            Rule::Temp => dit("Rien à faire. Les fichiers récents ou en cours d’utilisation sont ignorés.", "Nothing to do. Recent files and files in use are skipped."),
+            Rule::Installers => dit("Rien à faire. Les logiciels restent installés.", "Nothing to do. Your software stays installed."),
         }
     }
     /// Effacé pour de bon, sans passer par la Corbeille.
@@ -158,7 +160,7 @@ fn running() -> Vec<String> {
 
 /// L'appli qui se sert de cet élément en ce moment.
 pub fn in_use_by(u: &Unit) -> Option<String> {
-    let app = || Some(u.app.clone().unwrap_or("Une appli".into()));
+    let app = || Some(u.app.clone().unwrap_or(dit("Une appli", "An app").into()));
     if !u.processes.is_empty() {
         let running = running();
         if u.processes.iter().any(|p| running.contains(&format!("{}.exe", p.to_lowercase()))) { return app() }
@@ -177,16 +179,16 @@ pub fn clean(groups: &[Group], ex: &Exclusions, history: &mut History, progress:
     for g in groups {
         progress(g.rule.name());
         for u in &g.units {
-            if let Some(app) = in_use_by(u) { r.skip(&u.root, u.bytes(), &format!("{app} est en cours d’utilisation")); continue }
+            if let Some(app) = in_use_by(u) { r.skip(&u.root, u.bytes(), &dire!("{app} est en cours d’utilisation", "{app} is in use")); continue }
             for f in &u.files { one(f, g.rule.permanent(), ex, bin, &mut log, &mut r) }
             remove_empty(&u.root, u.keep_root, ex);
         }
     }
     if r.files > 0 {
         let mut parts = vec![];
-        if r.freed > 0 { parts.push(format!("{} effacés définitivement", fmt::size(r.freed))) }
-        if r.recycled > 0 { parts.push(format!("{} dans la Corbeille", fmt::size(r.recycled))) }
-        r.history = Some(history.commit(log, &format!("Nettoyage, {}", fmt::size(r.freed + r.recycled)), &format!("{}.", parts.join(", ")), r.freed, r.recycled));
+        if r.freed > 0 { parts.push(dire!("{} effacés définitivement", "{} erased for good", fmt::size(r.freed))) }
+        if r.recycled > 0 { parts.push(dire!("{} dans la Corbeille", "{} in the Recycle Bin", fmt::size(r.recycled))) }
+        r.history = Some(history.commit(log, &dire!("Nettoyage, {}", "Cleaning, {}", fmt::size(r.freed + r.recycled)), &format!("{}.", parts.join(", ")), r.freed, r.recycled));
     }
     r
 }
@@ -195,7 +197,7 @@ fn one(f: &Entry, permanent: bool, ex: &Exclusions, bin: &dyn Recycler, log: &mu
     if ex.contains(&f.path) { return }
     let Some(now) = now(&f.path) else { return };
     // Changé depuis l'analyse : quelqu'un s'en sert.
-    if now.written != f.written || now.size != f.size { return r.skip(&f.path, f.size, "Modifié depuis l’analyse") }
+    if now.written != f.written || now.size != f.size { return r.skip(&f.path, f.size, dit("Modifié depuis l’analyse", "Changed since the scan")) }
     if permanent {
         if now.attributes & 1 != 0 && let Ok(m) = fs::symlink_metadata(&f.path) {
             let mut p = m.permissions();
@@ -203,7 +205,7 @@ fn one(f: &Entry, permanent: bool, ex: &Exclusions, bin: &dyn Recycler, log: &mu
             p.set_readonly(false);
             let _ = fs::set_permissions(&f.path, p);
         }
-        if fs::remove_file(&f.path).is_err() { return r.skip(&f.path, f.size, "Windows a refusé l’accès") }
+        if fs::remove_file(&f.path).is_err() { return r.skip(&f.path, f.size, dit("Windows a refusé l’accès", "Windows denied access")) }
         r.freed += f.size;
     } else {
         if let Some(why) = bin.send(&f.path) { return r.skip(&f.path, f.size, &why) }

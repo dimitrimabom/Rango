@@ -42,19 +42,31 @@ DisableProgramGroupPage=yes
 DisableDirPage=yes
 DisableWelcomePage=no
 DisableReadyPage=yes
+; la langue de Windows, sans poser la question ; l’anglais si ce n’est pas le français
+ShowLanguageDialog=no
 WizardStyle=modern hidebevels
 WizardImageFile=images\cote.png
 WizardSmallImageFile=images\logo.png
 
 [Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 
 [Messages]
-WelcomeLabel1=Bienvenue dans Rango
-WelcomeLabel2=Ce programme installe Rango {#AppVersion}, qui montre ce qui remplit votre disque, le nettoie et range vos fichiers.%n%nTout est compris : rien d'autre à installer. Rango ne modifie rien sans votre accord.
-FinishedHeadingLabel=Rango est prêt
-FinishedLabel=Rango est installé et se trouve dans le menu Démarrer.
-ClickFinish=
+french.WelcomeLabel1=Bienvenue dans Rango
+french.WelcomeLabel2=Ce programme installe Rango {#AppVersion}, qui montre ce qui remplit votre disque, le nettoie et range vos fichiers.%n%nTout est compris : rien d'autre à installer. Rango ne modifie rien sans votre accord.
+french.FinishedHeadingLabel=Rango est prêt
+french.FinishedLabel=Rango est installé et se trouve dans le menu Démarrer.
+french.ClickFinish=
+english.WelcomeLabel1=Welcome to Rango
+english.WelcomeLabel2=This will install Rango {#AppVersion}, which shows what fills your disk, cleans it and tidies your files.%n%nEverything is included: nothing else to install. Rango changes nothing without your approval.
+english.FinishedHeadingLabel=Rango is ready
+english.FinishedLabel=Rango is installed. You can find it in the Start menu.
+english.ClickFinish=
+
+[CustomMessages]
+french.About=Nettoyer et ranger cet ordinateur
+english.About=Clean and tidy this computer
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
@@ -71,7 +83,7 @@ Source: "..\ui\fonts\OFL.txt"; DestDir: "{app}\licenses"; DestName: "Schibsted G
 Source: "..\vendor\femtovg\LICENSE-MIT"; DestDir: "{app}\licenses"; DestName: "femtovg.txt"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Rango"; Filename: "{app}\rango.exe"; Comment: "Nettoyer et ranger cet ordinateur"
+Name: "{autoprograms}\Rango"; Filename: "{app}\rango.exe"; Comment: "{cm:About}"
 Name: "{autodesktop}\Rango"; Filename: "{app}\rango.exe"; Tasks: desktopicon
 
 [Run]

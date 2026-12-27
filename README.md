@@ -3,13 +3,13 @@
 # Rango
 
 **Rango montre ce qui remplit votre PC Windows, le nettoie, retire les doublons et range vos fichiers.**
-Il est gratuit, en français, et ne modifie rien sans votre accord.
+Il est gratuit, en français et en anglais, et ne modifie rien sans votre accord.
 
 ### Télécharger : [Windows 64 bits](https://github.com/dimitrimabom/Rango/releases/latest/download/Rango-Setup-64bits.exe) · [Windows 32 bits](https://github.com/dimitrimabom/Rango/releases/latest/download/Rango-Setup-32bits.exe)
 
 Windows 10 (version 1809 ou plus) ou Windows 11. La plupart des PC sont en 64 bits. Un doute ? Le [fichier pour tous les PC](https://github.com/dimitrimabom/Rango/releases/latest/download/Rango-Setup.exe) choisit tout seul. [Présentation](https://dimitrimabom.github.io/Rango/) ([English](https://dimitrimabom.github.io/Rango/?lang=en)) · [Toutes les versions](https://github.com/dimitrimabom/Rango/releases)
 
-> 🇬🇧 *Rango is a free Windows app that shows what fills your disk, cleans it, removes duplicate files and tidies loose ones. The interface is in French only for now.*
+> 🇬🇧 *Rango is a free Windows app that shows what fills your disk, cleans it, removes duplicate files and tidies loose ones. The app is in English and French. [Read more in English](https://dimitrimabom.github.io/Rango/?lang=en).*
 
 ## Ce que fait Rango
 
@@ -21,7 +21,7 @@ Windows 10 (version 1809 ou plus) ou Windows 11. La plupart des PC sont en 64 bi
 
 *Les fichiers visibles sur ces images sont des exemples.*
 
-Il montre aussi vos fichiers les plus lourds, garde l’historique de ce qu’il a fait, et suit le thème clair ou sombre de Windows.
+Il montre aussi vos fichiers les plus lourds, garde l’historique de ce qu’il a fait, et suit la langue et le thème clair ou sombre de Windows. Les deux se choisissent aussi dans les réglages.
 
 ## Vos fichiers sont protégés
 
@@ -61,7 +61,7 @@ cargo run --release        # lancer Rango
 sh setup/construire.sh     # l'installateur, 64 et 32 bits (Git Bash et Inno Setup 6.7)
 ```
 
-Avec `--features essai`, absent de la version livrée, `rango.exe --capture <dossier> <clair|sombre>` photographie les écrans avec des données d’exemple, et `rango.exe --moteur <rapport.txt> [dossiers exclus]` lit le vrai disque sans rien modifier. La variable `RANGO_DATA` change le dossier des réglages.
+Avec `--features essai`, absent de la version livrée, `rango.exe --capture <dossier> <clair|sombre|clair-en|sombre-en>` photographie les écrans avec des données d’exemple, et `rango.exe --moteur <rapport.txt> [dossiers exclus]` lit le vrai disque sans rien modifier. La variable `RANGO_DATA` change le dossier des réglages.
 
 ## Licence
 

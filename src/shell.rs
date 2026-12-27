@@ -1,5 +1,6 @@
 //! Ce que Rango demande à Windows : boîtes de dialogue, ouverture d'un fichier, aperçus.
 //! Tout se passe hors du fil de l'interface, qui continue de se dessiner.
+use crate::dire;
 use crate::engine::{disk::{is_file, is_online_only, name, now, parent}, tidy::sort_of};
 use slint::{Rgba8Pixel, SharedPixelBuffer};
 use std::{sync::{Condvar, Mutex, atomic::{AtomicBool, Ordering}}, time::Duration};
@@ -48,7 +49,7 @@ pub fn site() { std::thread::spawn(|| unsafe { ShellExecuteW(None, w!("open"), w
 
 /// La fenêtre ne peut pas s'ouvrir : le dire, plutôt que de disparaître sans un mot.
 pub fn fatal(why: &dyn std::fmt::Display) -> ! {
-    say(Owner(0), &format!("Rango n’a pas pu ouvrir sa fenêtre. Mettez à jour le pilote de votre carte graphique, puis réessayez.\n\nDétail : {why}"), MB_OK | MB_ICONERROR);
+    say(Owner(0), &dire!("Rango n’a pas pu ouvrir sa fenêtre. Mettez à jour le pilote de votre carte graphique, puis réessayez.\n\nDétail : {why}", "Rango could not open its window. Update your graphics driver, then try again.\n\nDetails: {why}"), MB_OK | MB_ICONERROR);
     std::process::exit(1)
 }
 
@@ -60,9 +61,9 @@ const RUNNABLE: &str = " exe msi msix msixbundle appx appxbundle bat cmd com scr
 pub fn open(owner: Owner, path: String) {
     sta(move || {
         let n = name(&path);
-        if !is_file(&path) { say(owner, &format!("{n} n’est plus à cet endroit."), MB_OK); return }
+        if !is_file(&path) { say(owner, &dire!("{n} n’est plus à cet endroit.", "{n} is no longer there."), MB_OK); return }
         if crate::engine::analyze::among(RUNNABLE, &crate::engine::disk::ext(&path))
-            && !say(owner, &format!("{n} est un programme. Le lancer peut installer ou modifier quelque chose sur votre ordinateur.\n\nLe lancer\u{a0}?"), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) { return }
+            && !say(owner, &dire!("{n} est un programme. Le lancer peut installer ou modifier quelque chose sur votre ordinateur.\n\nLe lancer\u{a0}?", "{n} is a program. Running it may install or change something on your computer.\n\nRun it?"), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) { return }
         let (file, folder) = (HSTRING::from(&path), HSTRING::from(parent(&path).unwrap_or("")));
         let run = |verb: PCWSTR| unsafe {
             let mut i = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI, lpVerb: verb, lpFile: PCWSTR(file.as_ptr()), lpDirectory: PCWSTR(folder.as_ptr()), nShow: SW_SHOWNORMAL.0, ..Default::default() };
@@ -71,8 +72,8 @@ pub fn open(owner: Owner, path: String) {
         match run(PCWSTR::null()) {
             Ok(()) | Err(ERROR_CANCELLED) => {}
             // Aucune appli pour ce type : Windows propose d'en choisir une.
-            Err(ERROR_NO_ASSOCIATION) => if !matches!(run(w!("openas")), Ok(()) | Err(ERROR_CANCELLED)) { say(owner, &format!("Windows n’a pas d’appli pour ouvrir {n}."), MB_OK); },
-            Err(_) => { say(owner, &format!("Windows n’a pas pu ouvrir {n}."), MB_OK); }
+            Err(ERROR_NO_ASSOCIATION) => if !matches!(run(w!("openas")), Ok(()) | Err(ERROR_CANCELLED)) { say(owner, &dire!("Windows n’a pas d’appli pour ouvrir {n}.", "Windows has no app to open {n}."), MB_OK); },
+            Err(_) => { say(owner, &dire!("Windows n’a pas pu ouvrir {n}.", "Windows could not open {n}."), MB_OK); }
         }
     });
 }

@@ -23,7 +23,7 @@ H = "repeating-linear-gradient(135deg,#B4C8DE 0 9px,#9FB4CC 9px 18px)"
 banniere = f"""<body style="background:#BFD9F2">
 <img src=rango.svg style="position:absolute;left:72px;top:62px;height:84px"><div style="position:absolute;left:172px;top:64px;font-weight:800;font-size:66px;line-height:84px;letter-spacing:-.02em">Rango</div>
 <h1 style="position:absolute;left:72px;top:190px;width:560px;font-size:50px">Voyez ce qui<br>remplit votre PC.<br>Faites de la place.</h1>
-<p style="position:absolute;left:72px;top:376px;width:500px;font-size:23px">Nettoyer, retirer les doublons, ranger.<br>Gratuit, pour Windows, en français.</p>
+<p style="position:absolute;left:72px;top:376px;width:500px;font-size:23px">Nettoyer, retirer les doublons, ranger.<br>Gratuit, pour Windows.</p>
 <div style="position:absolute;left:492px;top:66px;width:160px;font-weight:500;font-size:19px;line-height:1.3">Développé par<img src=altplus-logo.svg style="display:block;width:160px;margin-top:9px"></div>
 {boites(84, 44, 100, [(96,O),(132,J),(84,J),(150,B),(70,H)])}
 <div class=pl style="left:72px;bottom:30px;width:580px"></div>
@@ -36,7 +36,7 @@ def image(fond, titre, phrase, ecran):
 
 cote = f"""<body style="background:#BFD9F2"><img src=rango.svg style="position:absolute;left:32px;top:40px;height:66px">
 <div style="position:absolute;left:30px;top:122px;font-weight:800;font-size:50px;letter-spacing:-.02em">Rango</div>
-<div style="position:absolute;left:32px;top:240px;width:170px;font-weight:500;font-size:19px;line-height:1.3">Développé par<img src=altplus-logo.svg style="display:block;width:170px;margin-top:9px"></div>
+<div style="position:absolute;left:32px;top:216px;width:170px;font-weight:500;font-size:19px;line-height:1.3">Développé par<br>Developed by<img src=altplus-logo.svg style="display:block;width:170px;margin-top:9px"></div>
 {boites(38, 50, 150, [(56,O),(84,J),(66,B),(34,H)])}<div class=pl style="left:28px;bottom:38px;width:272px;height:12px"></div>"""
 logo = """<body style="display:grid;place-items:center;background:#fff"><img src=rango.svg style="height:86px">"""
 

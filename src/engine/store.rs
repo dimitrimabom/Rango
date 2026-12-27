@@ -27,13 +27,15 @@ pub struct Settings {
     pub protect_projects: bool,
     /// « windows », « clair » ou « sombre ».
     pub theme: String,
+    /// « windows », « fr » ou « en ».
+    pub language: String,
     /// Règles de rangement coupées par l'utilisateur.
     pub tidy_off: Vec<String>,
     pub tidy_rules: Vec<TidyRule>,
 }
 
 impl Default for Settings {
-    fn default() -> Self { Settings { excluded: vec![], welcomed: false, protect_projects: true, theme: "windows".into(), tidy_off: vec![], tidy_rules: vec![] } }
+    fn default() -> Self { Settings { excluded: vec![], welcomed: false, protect_projects: true, theme: "windows".into(), language: "windows".into(), tidy_off: vec![], tidy_rules: vec![] } }
 }
 
 pub fn folder() -> String {

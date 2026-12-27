@@ -1,7 +1,7 @@
-import { Theme, Wheel, T, Logo, Btn } from "theme.slint";
+import { Lang, Theme, Wheel, T, Logo, Btn } from "theme.slint";
 import { View } from "parts.slint";
 import { Home, Message, Welcome, Big, Clean, Confirm, Outcome, Copies, Tidy, Journal, Settings } from "screens.slint";
-export { Theme, Wheel, View }
+export { Lang, Theme, Wheel, View }
 
 component Tab inherits Btn {
     in property <bool> on;
@@ -89,11 +89,11 @@ export component App inherits Window {
                         VerticalLayout { alignment: center; Logo { } }
                         T { text: "Rango"; font-size: 21px; font-weight: 800; line: 26px; }
                     }
-                    t0 := Tab { text: "Vue d’ensemble"; on: View.tab == 0; clicked => { View.act("aller", 0); } }
-                    t1 := Tab { text: "Nettoyer"; on: View.tab == 1; clicked => { View.act("aller", 1); } }
-                    t2 := Tab { text: "Doublons"; on: View.tab == 2; clicked => { View.act("aller", 2); } }
-                    t3 := Tab { text: "Ranger"; on: View.tab == 3; clicked => { View.act("aller", 3); } }
-                    t4 := Tab { text: "Historique"; on: View.tab == 4; clicked => { View.act("aller", 4); } }
+                    t0 := Tab { text: Lang.t("Vue d’ensemble", "Overview"); on: View.tab == 0; clicked => { View.act("aller", 0); } }
+                    t1 := Tab { text: Lang.t("Nettoyer", "Clean"); on: View.tab == 1; clicked => { View.act("aller", 1); } }
+                    t2 := Tab { text: Lang.t("Doublons", "Duplicates"); on: View.tab == 2; clicked => { View.act("aller", 2); } }
+                    t3 := Tab { text: Lang.t("Ranger", "Tidy"); on: View.tab == 3; clicked => { View.act("aller", 3); } }
+                    t4 := Tab { text: Lang.t("Historique", "History"); on: View.tab == 4; clicked => { View.act("aller", 4); } }
                 }
                 ex := Tab { x: parent.width - self.width; y: 13px; width: self.min-width; text: View.excluded-label; weight: 600; outline: !self.on; on: View.tab == 5; clicked => { View.act("aller", 5); } }
             }
@@ -101,8 +101,8 @@ export component App inherits Window {
     }
     HorizontalLayout {
         x: parent.width - self.width; y: 0; width: 138px; height: 36px;
-        Caption { name: "Réduire"; icon: "M0 5.5H10"; clicked => { root.minimize(); } }
-        Caption { name: root.zoomed ? "Restaurer" : "Agrandir"; over: root.max-over; icon: root.zoomed ? "M.5 2.5H7.5V9.5H.5ZM2.5 2.5V.5H9.5V7.5H7.5" : "M.5 .5H9.5V9.5H.5Z"; clicked => { root.maximize(); } }
-        Caption { name: "Fermer"; close: true; icon: "M.5 .5L9.5 9.5M9.5 .5L.5 9.5"; clicked => { root.leave(); } }
+        Caption { name: Lang.t("Réduire", "Minimize"); icon: "M0 5.5H10"; clicked => { root.minimize(); } }
+        Caption { name: root.zoomed ? Lang.t("Restaurer", "Restore") : Lang.t("Agrandir", "Maximize"); over: root.max-over; icon: root.zoomed ? "M.5 2.5H7.5V9.5H.5ZM2.5 2.5V.5H9.5V7.5H7.5" : "M.5 .5H9.5V9.5H.5Z"; clicked => { root.maximize(); } }
+        Caption { name: Lang.t("Fermer", "Close"); close: true; icon: "M.5 .5L9.5 9.5M9.5 .5L.5 9.5"; clicked => { root.leave(); } }
     }
 }

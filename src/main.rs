@@ -91,6 +91,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     #[cfg(feature = "essai")]
     if essai::engine(&args) { return }
+    engine::speak(!engine::windows_is_french()); // au cas où la fenêtre ne s’ouvrirait pas ; les réglages décident ensuite
     let app = App::new().unwrap_or_else(|e| shell::fatal(&e));
     app.global::<View>().set_version(env!("CARGO_PKG_VERSION").into());
     let springs = wheel(&app);

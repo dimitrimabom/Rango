@@ -1,4 +1,5 @@
 //! Lit le disque et range chaque fichier dans un seul groupe.
+use crate::engine::dit;
 use super::{Progress, Stop, clean::{self, Group}, disk::*};
 use chrono::{DateTime, Local};
 use std::collections::HashSet;
@@ -43,7 +44,7 @@ struct Mine { apps: u64, huge: u64, video: u64, media: u64, archives: u64, iso: 
 
 /// Rien si la lecture a été interrompue.
 pub fn run(at: &Places, ex: &Exclusions, (total, free): (u64, u64), progress: Progress, stop: &Stop) -> Option<Analysis> {
-    progress("Recherche de ce qui peut partir");
+    progress(dit("Recherche de ce qui peut partir", "Looking for what can go"));
     let clean = clean::collect(at, ex, stop);
     let counted: HashSet<String> = clean.iter().flat_map(|g| &g.units).flat_map(|u| &u.files).map(|f| fold(&f.path)).collect();
     let count = |f: &Entry| !is_online_only(f.attributes) && !counted.contains(&fold(&f.path));
@@ -51,7 +52,7 @@ pub fn run(at: &Places, ex: &Exclusions, (total, free): (u64, u64), progress: Pr
 
     let app_data = parent(&at.local).unwrap_or(&at.local);
     let sxs = join(&at.windows, "WinSxS");
-    progress("Lecture de vos dossiers");
+    progress(dit("Lecture de vos dossiers", "Reading your folders"));
 
     let personal = || {
         let mut m = Mine::default();
@@ -91,14 +92,14 @@ pub fn run(at: &Places, ex: &Exclusions, (total, free): (u64, u64), progress: Pr
     if stop.asked() { return None }
 
     let rows = |all: &[Row]| all.iter().copied().filter(|r| r.1 > 0).collect::<Vec<_>>();
-    let decide = rows(&[("Vidéos de plus de 1 Go", m.huge), ("Autres vidéos", m.video), ("Archives zip et rar", m.archives), ("Images disque ISO", m.iso), ("Autres téléchargements", m.downloads)]);
-    let keep = rows(&[("Applications", programs + data + m.apps), ("Windows", windows + system), ("Photos et musique", m.media), ("Documents et autres", m.other + other)]);
+    let decide = rows(&[(dit("Vidéos de plus de 1 Go", "Videos over 1 GB"), m.huge), (dit("Autres vidéos", "Other videos"), m.video), (dit("Archives zip et rar", "Zip and rar archives"), m.archives), (dit("Images disque ISO", "ISO disk images"), m.iso), (dit("Autres téléchargements", "Other downloads"), m.downloads)]);
+    let keep = rows(&[(dit("Applications", "Apps"), programs + data + m.apps), ("Windows", windows + system), (dit("Photos et musique", "Photos and music"), m.media), (dit("Documents et autres", "Documents and other"), m.other + other)]);
     let clean_bytes = clean.iter().map(Group::bytes).sum();
     let unread = total.saturating_sub(free + clean_bytes + sum(&decide) + sum(&keep));
 
-    let mut boxes = vec![("À nettoyer", clean_bytes, Verdict::Clean), ("Vidéos", m.huge + m.video, Verdict::Decide), ("Téléchargements", m.archives + m.iso + m.downloads, Verdict::Decide)];
+    let mut boxes = vec![(dit("À nettoyer", "To clean"), clean_bytes, Verdict::Clean), (dit("Vidéos", "Videos"), m.huge + m.video, Verdict::Decide), (dit("Téléchargements", "Downloads"), m.archives + m.iso + m.downloads, Verdict::Decide)];
     boxes.extend(keep.iter().map(|r| (r.0, r.1, Verdict::Keep)));
-    boxes.push(("Non analysé", unread, Verdict::Unread));
+    boxes.push((dit("Non analysé", "Not read"), unread, Verdict::Unread));
     m.big.sort_by_key(|f| std::cmp::Reverse(f.size));
     m.big.truncate(300);
     Some(Analysis {

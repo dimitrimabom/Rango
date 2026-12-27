@@ -1,5 +1,5 @@
 import { AboutSlint } from "std-widgets.slint";
-import { Theme, Wheel, T, Logo, Btn, Ring, Altplus } from "theme.slint";
+import { Lang, Theme, Wheel, T, Logo, Btn, Ring, Altplus } from "theme.slint";
 import { View, Area, Hero, Foot, Plank, Rule2, Thin, H2, P, Hatch, BoxOf, Waiting, Check, Tag, Pick, Thumb, Openable, FolderRow, Box, Group, CleanRow, CopyRow, Exemplar, TidyRow, AskRow, Past, Rule } from "parts.slint";
 
 /// Un écran apparaît en douceur, en montant un peu.
@@ -88,8 +88,8 @@ export component Home inherits Rectangle {
                 for g[i] in View.groups: GroupOf {
                     data: g; wait: 70ms * (i + 1);
                     height: 94px + View.most * 39px + 56px; horizontal-stretch: 1; preferred-width: 0px; min-width: 0px;
-                    if i == 0: Btn { x: 0; y: parent.height - self.height; width: self.min-width; text: "Choisir quoi nettoyer"; primary: true; clicked => { View.act("aller", 1); } }
-                    if i == 1: Btn { x: 0; y: parent.height - self.height; width: self.min-width; text: "Voir ces fichiers"; clicked => { View.act("gros", 0); } }
+                    if i == 0: Btn { x: 0; y: parent.height - self.height; width: self.min-width; text: Lang.t("Choisir quoi nettoyer", "Choose what to clean"); primary: true; clicked => { View.act("aller", 1); } }
+                    if i == 1: Btn { x: 0; y: parent.height - self.height; width: self.min-width; text: Lang.t("Voir ces fichiers", "See these files"); clicked => { View.act("gros", 0); } }
                     if i == 2: T { x: 0; y: parent.height - self.height; width: 100%; text: View.unread; font-size: 13px; line: 20px; color: Theme.grey; wrap: word-wrap; }
                 }
             }
@@ -109,12 +109,12 @@ export component Big inherits Page {
                 padding-top: 10px; padding-bottom: 11px; spacing: 21px;
                 Openable { file: f; opened => { View.act("ouvrir-gros", i); } }
                 T { text: f.size; font-weight: 700; horizontal-stretch: 0; }
-                VerticalLayout { alignment: center; horizontal-stretch: 0; Btn { soft: true; text: "Ouvrir le dossier"; spoken: "Ouvrir le dossier de \{f.name}"; clicked => { View.act("dossier", i); } } }
+                VerticalLayout { alignment: center; horizontal-stretch: 0; Btn { soft: true; text: Lang.t("Ouvrir le dossier", "Open folder"); spoken: Lang.t("Ouvrir le dossier de \{f.name}", "Open the folder of \{f.name}"); clicked => { View.act("dossier", i); } } }
             }
             Thin { y: parent.height - 1px; }
         }
         Rectangle { height: 21px; }
-        HorizontalLayout { alignment: start; Btn { text: "Revenir à la vue d’ensemble"; clicked => { View.act("aller", 0); } } }
+        HorizontalLayout { alignment: start; Btn { text: Lang.t("Revenir à la vue d’ensemble", "Back to overview"); clicked => { View.act("aller", 0); } } }
     }
 }
 
@@ -139,13 +139,13 @@ export component Welcome inherits Screen {
         HorizontalLayout { x: 34px; y: 34px; width: self.preferred-width; height: 36px; spacing: 13px; Logo { size: 36px; } T { text: "Rango"; font-size: 25px; font-weight: 800; line: 32px; } }
         VerticalLayout {
             x: parent.width - 34px - 100px; y: 28px; width: 100px; height: self.preferred-height; spacing: 5px;
-            T { text: "Développé par"; font-size: 13px; font-weight: 500; line: 17px; }
+            T { text: Lang.t("Développé par", "Developed by"); font-size: 13px; font-weight: 500; line: 17px; }
             Altplus { size: 100px; fixed: true; clicked => { View.act("altplus", 0); } }
         }
         VerticalLayout {
             x: 34px; width: parent.width - 68px; y: (parent.height - self.height) / 2 - 20px; height: self.preferred-height; spacing: 12px;
-            T { text: "Quels dossiers Rango ne doit-il pas toucher\u{a0}?"; font-size: 34px; font-weight: 800; line: 40px; wrap: word-wrap; }
-            T { text: "Un dossier exclu n’est jamais ouvert\u{a0}: ni analysé, ni nettoyé, ni rangé. Ses sous-dossiers non plus."; font-size: 15px; line: 23px; wrap: word-wrap; }
+            T { text: Lang.t("Quels dossiers Rango ne doit-il pas toucher\u{a0}?", "Which folders should Rango leave alone?"); font-size: 34px; font-weight: 800; line: 40px; wrap: word-wrap; }
+            T { text: Lang.t("Un dossier exclu n’est jamais ouvert\u{a0}: ni analysé, ni nettoyé, ni rangé. Ses sous-dossiers non plus.", "An excluded folder is never opened: not scanned, not cleaned, not tidied. Nor are its subfolders."); font-size: 15px; line: 23px; wrap: word-wrap; }
         }
         ground := Rectangle {
             x: 44px; y: parent.height - 152px; width: parent.width - 88px; height: 108px; clip: true;
@@ -169,21 +169,21 @@ export component Welcome inherits Screen {
     VerticalLayout {
         x: left.width; y: 0; width: parent.width - left.width; height: 100%;
         padding-left: 36px; padding-right: 36px; padding-top: 64px; padding-bottom: 36px; spacing: 20px;
-        HorizontalLayout { spacing: 10px; vertical-stretch: 0; H2 { text: "Dossiers exclus"; horizontal-stretch: 1; } Btn { fixed: true; text: "Ajouter un dossier"; clicked => { View.act("ajouter", 0); } } }
+        HorizontalLayout { spacing: 10px; vertical-stretch: 0; H2 { text: Lang.t("Dossiers exclus", "Excluded folders"); horizontal-stretch: 1; } Btn { fixed: true; text: Lang.t("Ajouter un dossier", "Add a folder"); clicked => { View.act("ajouter", 0); } } }
         Area {
             id: 0; vertical-stretch: 1; content-height: list.preferred-height;
             list := VerticalLayout {
                 x: 0; y: 0; width: 100%; height: self.preferred-height; alignment: start;
                 for f[i] in View.folders: FolderRow { data: f; removed => { View.act("retirer", i); } }
-                if View.folders.length == 0: P { text: "Aucun dossier exclu. Rango analysera tous vos dossiers personnels."; }
+                if View.folders.length == 0: P { text: Lang.t("Aucun dossier exclu. Rango analysera tous vos dossiers personnels.", "No excluded folder. Rango will scan all your personal folders."); }
                 Rectangle { height: 20px; }
-                P { text: "Vous pouvez aussi glisser un dossier ici, et changer cette liste plus tard dans les réglages."; }
+                P { text: Lang.t("Vous pouvez aussi glisser un dossier ici, et changer cette liste plus tard dans les réglages.", "You can also drop a folder here, and change this list later in the settings."); }
             }
         }
         VerticalLayout {
             spacing: 20px; vertical-stretch: 0;
             Thin { }
-            HorizontalLayout { spacing: 14px; P { text: "L’analyse ne modifie rien. Les dossiers de Windows sont toujours protégés."; horizontal-stretch: 1; min-width: 0px; } VerticalLayout { alignment: center; horizontal-stretch: 0; Btn { fixed: true; primary: true; text: "Analyser mon ordinateur"; clicked => { View.act("analyser", 0); } } } }
+            HorizontalLayout { spacing: 14px; P { text: Lang.t("L’analyse ne modifie rien. Les dossiers de Windows sont toujours protégés.", "Scanning changes nothing. Windows folders are always protected."); horizontal-stretch: 1; min-width: 0px; } VerticalLayout { alignment: center; horizontal-stretch: 0; Btn { fixed: true; primary: true; text: Lang.t("Analyser mon ordinateur", "Scan my computer"); clicked => { View.act("analyser", 0); } } } }
         }
     }
 }
@@ -218,7 +218,7 @@ export component Clean inherits Screen {
                                     x: 0; y: 0; width: 100%; height: 100%; viewbox-width: self.width / 1px; viewbox-height: self.height / 1px; stroke: Theme.ink; stroke-width: 2px; stroke-dash-array: [8px, 6px];
                                     MoveTo { x: 1; y: 132; } LineTo { x: 1; y: 8; } ArcTo { x: 8; y: 1; radius-x: 7; radius-y: 7; sweep: true; } LineTo { x: free.width / 1px - 8; y: 1; } ArcTo { x: free.width / 1px - 1; y: 8; radius-x: 7; radius-y: 7; sweep: true; } LineTo { x: free.width / 1px - 1; y: 132; }
                                 }
-                                if self.width >= 56px: T { width: parent.width - 8px; text: "Place libre"; font-weight: 700; wrap: word-wrap; horizontal-alignment: center; }
+                                if self.width >= 56px: T { width: parent.width - 8px; text: Lang.t("Place libre", "Free space"); font-weight: 700; wrap: word-wrap; horizontal-alignment: center; }
                             }
                         }
                         Plank { x: 0; y: 132px; width: 100%; }
@@ -226,7 +226,7 @@ export component Clean inherits Screen {
                 }
                 VerticalLayout {
                     padding-left: View.side; padding-right: View.side; padding-top: 24px; padding-bottom: 24px;
-                    Head { names: ["Quoi", "Ce qui se passe ensuite", "Taille"]; parts: [38, 40, 22]; }
+                    Head { names: [Lang.t("Quoi", "What"), Lang.t("Ce qui se passe ensuite", "What happens next"), Lang.t("Taille", "Size")]; parts: [38, 40, 22]; }
                     Thin { }
                     for r[i] in View.cleans: VerticalLayout {
                         HorizontalLayout {
@@ -237,7 +237,7 @@ export component Clean inherits Screen {
                         }
                         if i < View.cleans.length - 1: Thin { }
                     }
-                    if View.cleans.length == 0: VerticalLayout { padding-top: 12px; P { text: "Rien à nettoyer pour l’instant."; } }
+                    if View.cleans.length == 0: VerticalLayout { padding-top: 12px; P { text: Lang.t("Rien à nettoyer pour l’instant.", "Nothing to clean for now."); } }
                 }
             }
         }
@@ -252,7 +252,7 @@ export component Confirm inherits Page {
     Hero { }
     VerticalLayout {
         padding-left: View.side; padding-right: View.side; padding-top: 28px; padding-bottom: 28px;
-        Head { names: ["Quoi", "Comment", "Taille"]; parts: [45, 35, 20]; }
+        Head { names: [Lang.t("Quoi", "What"), Lang.t("Comment", "How"), Lang.t("Taille", "Size")]; parts: [45, 35, 20]; }
         Thin { }
         for r[i] in View.cleans: VerticalLayout {
             HorizontalLayout {
@@ -264,7 +264,7 @@ export component Confirm inherits Page {
             if i < View.cleans.length - 1: Thin { }
         }
         if View.note != "": VerticalLayout { padding-top: 24px; P { text: View.note; } }
-        HorizontalLayout { padding-top: 24px; spacing: 10px; alignment: start; Btn { primary: true; text: View.first; clicked => { View.act("nettoyer", 0); } } Btn { text: "Revenir au choix"; clicked => { View.act("aller", 1); } } }
+        HorizontalLayout { padding-top: 24px; spacing: 10px; alignment: start; Btn { primary: true; text: View.first; clicked => { View.act("nettoyer", 0); } } Btn { text: Lang.t("Revenir au choix", "Back to the list"); clicked => { View.act("aller", 1); } } }
     }
 }
 
@@ -283,7 +283,7 @@ export component Outcome inherits Page {
             HorizontalLayout {
                 padding: 18px; padding-left: 21px; padding-right: 21px; spacing: 14px;
                 VerticalLayout { spacing: 4px; horizontal-stretch: 1; H2 { text: View.warn-title; wrap: word-wrap; } T { text: View.warn; wrap: word-wrap; min-width: 0px; } }
-                VerticalLayout { alignment: center; horizontal-stretch: 0; Btn { text: "Réessayer"; clicked => { View.act("reessayer", 0); } } }
+                VerticalLayout { alignment: center; horizontal-stretch: 0; Btn { text: Lang.t("Réessayer", "Try again"); clicked => { View.act("reessayer", 0); } } }
             }
         }
         if View.note != "": P { text: View.note; }
@@ -321,7 +321,7 @@ component ExemplarRow inherits Rectangle {
     in property <Exemplar> data;
     callback chosen; callback opened;
     height: 54px;
-    accessible-role: radio-button; accessible-label: "Garder \{data.file.name}"; accessible-checkable: true; accessible-checked: data.on; accessible-action-default => { root.chosen(); }
+    accessible-role: radio-button; accessible-label: Lang.t("Garder \{data.file.name}", "Keep \{data.file.name}"); accessible-checkable: true; accessible-checked: data.on; accessible-action-default => { root.chosen(); }
     TouchArea { mouse-cursor: pointer; clicked => { root.chosen(); } }
     HorizontalLayout {
         padding-top: 6px; padding-bottom: 7px; spacing: 14px;
@@ -333,7 +333,7 @@ component ExemplarRow inherits Rectangle {
             }
         }
         Openable { file: root.data.file; weight: 600; size: 38px; focusable: false; clicked => { root.chosen(); } opened => { root.opened(); } }
-        VerticalLayout { alignment: center; horizontal-stretch: 0; Tag { text: root.data.stays ? "Gardé" : "Corbeille"; tint: root.data.stays ? Theme.tag-blue : Theme.tag-orange; } }
+        VerticalLayout { alignment: center; horizontal-stretch: 0; Tag { text: root.data.stays ? Lang.t("Gardé", "Kept") : Lang.t("Corbeille", "Recycle Bin"); tint: root.data.stays ? Theme.tag-blue : Theme.tag-orange; } }
     }
     Thin { y: parent.height - 1px; }
     if keys.has-focus: Ring { out: 0px; }
@@ -362,16 +362,16 @@ export component Copies inherits Screen {
                 detail := VerticalLayout {
                     x: 0; y: 0; width: parent.width - (Wheel.room1 > 0px ? 14px : 0px); height: self.preferred-height; alignment: start; spacing: 12px;
                     H2 { text: View.copy-name; overflow: elide; min-width: 0px; }
-                    P { text: "Choisissez l’exemplaire à garder. Les autres iront à la Corbeille. Double-cliquez pour en ouvrir un."; }
+                    P { text: Lang.t("Choisissez l’exemplaire à garder. Les autres iront à la Corbeille. Double-cliquez pour en ouvrir un.", "Choose the copy to keep. The others will go to the Recycle Bin. Double-click one to open it."); }
                     VerticalLayout { Rule2 { } for e[i] in View.exemplars: ExemplarRow { data: e; chosen => { View.act("garder", i); } opened => { View.act("ouvrir-exemplaire", i); } } }
-                    HorizontalLayout { alignment: start; Check { on: View.keep-all; text: "Garder tous ces exemplaires"; toggled => { View.act("tout-garder", 0); } } }
+                    HorizontalLayout { alignment: start; Check { on: View.keep-all; text: Lang.t("Garder tous ces exemplaires", "Keep all these copies"); toggled => { View.act("tout-garder", 0); } } }
                 }
             }
         }
         Foot {
-            if !View.confirm: Btn { fixed: true; primary: true; text: View.go-text; enabled: View.go-on; clicked => { View.act("copies", 0); } }
-            if View.confirm: Btn { fixed: true; text: "Annuler"; clicked => { View.act("copies-non", 0); } }
-            if View.confirm: Btn { fixed: true; primary: true; text: "Confirmer"; clicked => { View.act("copies-oui", 0); } }
+            if !View.confirm: Btn { fixed: true; primary: true; text: View.go-text; enabled: View.go-on; clicked => { View.act(Lang.t("copies", "copies"), 0); } }
+            if View.confirm: Btn { fixed: true; text: Lang.t("Annuler", "Cancel"); clicked => { View.act("copies-non", 0); } }
+            if View.confirm: Btn { fixed: true; primary: true; text: Lang.t("Confirmer", "Confirm"); clicked => { View.act("copies-oui", 0); } }
         }
     }
 }
@@ -383,10 +383,10 @@ component TidyItem inherits VerticalLayout {
     in property <int> rank;
     HorizontalLayout {
         padding-left: 10px; padding-right: 10px; padding-top: 12px; padding-bottom: 12px; spacing: 21px;
-        Cell { horizontal-stretch: 34; Check { on: root.data.on; text: root.data.name; weight: 700; spoken: "\{root.data.name}, vers \{root.data.to}"; toggled => { View.act("groupe-ranger", root.rank); } } }
+        Cell { horizontal-stretch: 34; Check { on: root.data.on; text: root.data.name; weight: 700; spoken: Lang.t("\{root.data.name}, vers \{root.data.to}", "\{root.data.name}, to \{root.data.to}"); toggled => { View.act("groupe-ranger", root.rank); } } }
         Cell { horizontal-stretch: 27; T { text: root.data.from; line: 20px; wrap: word-wrap; } }
         Cell { horizontal-stretch: 27; T { text: root.data.to; font-weight: 600; line: 20px; wrap: word-wrap; } }
-        Cell { horizontal-stretch: 12; HorizontalLayout { alignment: end; Btn { soft: true; text: root.data.open ? "Masquer" : "Voir"; spoken: "Voir les fichiers : \{root.data.name}"; clicked => { View.act("voir", root.rank); } } } }
+        Cell { horizontal-stretch: 12; HorizontalLayout { alignment: end; Btn { soft: true; text: root.data.open ? Lang.t("Masquer", "Hide") : Lang.t("Voir", "View"); spoken: Lang.t("Voir les fichiers : \{root.data.name}", "View the files: \{root.data.name}"); clicked => { View.act("voir", root.rank); } } } }
     }
     if data.open: VerticalLayout {
         padding-left: 42px; padding-bottom: 12px; spacing: 7px;
@@ -405,16 +405,16 @@ export component Tidy inherits Screen {
                 VerticalLayout {
                     padding-left: View.side; padding-right: View.side; padding-top: 28px; padding-bottom: 28px; spacing: 32px;
                     if View.tidies.length > 0: VerticalLayout {
-                        H2 { text: "Ce que Rango propose"; }
+                        H2 { text: Lang.t("Ce que Rango propose", "What Rango suggests"); }
                         Rectangle { height: 14px; }
-                        Head { numbers: false; names: ["Fichiers", "Emplacement actuel", "Nouvelle place", ""]; parts: [34, 27, 27, 12]; }
+                        Head { numbers: false; names: [Lang.t("Fichiers", "Files"), Lang.t("Emplacement actuel", "Current place"), Lang.t("Nouvelle place", "New place"), ""]; parts: [34, 27, 27, 12]; }
                         Thin { }
                         for r[i] in View.tidies: VerticalLayout { TidyItem { data: r; rank: i; } if i < View.tidies.length - 1: Thin { } }
                     }
                     if View.asks.length > 0: VerticalLayout {
                         H2 { text: View.ask-title; }
                         Rectangle { height: 7px; }
-                        P { text: "Leur nom ne suffit pas, ou vous les avez peut-être laissés là exprès. Double-cliquez pour les ouvrir."; }
+                        P { text: Lang.t("Leur nom ne suffit pas, ou vous les avez peut-être laissés là exprès. Double-cliquez pour les ouvrir.", "Their name is not enough, or you may have left them there on purpose. Double-click to open them."); }
                         Rectangle { height: 14px; }
                         Rule2 { }
                         for a[i] in View.asks: Rectangle {
@@ -422,9 +422,9 @@ export component Tidy inherits Screen {
                             HorizontalLayout {
                                 padding-top: 14px; padding-bottom: 14px; spacing: 17px;
                                 Openable { file: a.file; opened => { View.act("ouvrir-ask", i); } }
-                                T { text: "Ranger dans"; font-size: 13px; horizontal-stretch: 0; }
-                                VerticalLayout { alignment: center; horizontal-stretch: 0; Pick { width: 210px; choices: a.choices; index: a.index; spoken: "Ranger \{a.file.name} dans"; picked(n) => { View.act("choix", i * 100 + n); } } }
-                                VerticalLayout { alignment: center; horizontal-stretch: 0; Check { on: a.always; text: "Toujours faire ainsi"; toggled => { View.act("toujours", i); } Tooltip { text: @markdown("\{a.hint}"); } } }
+                                T { text: Lang.t("Ranger dans", "Move to"); font-size: 13px; horizontal-stretch: 0; }
+                                VerticalLayout { alignment: center; horizontal-stretch: 0; Pick { width: 210px; choices: a.choices; index: a.index; spoken: Lang.t("Ranger \{a.file.name} dans", "Move \{a.file.name} to"); picked(n) => { View.act("choix", i * 100 + n); } } }
+                                VerticalLayout { alignment: center; horizontal-stretch: 0; Check { on: a.always; text: Lang.t("Toujours faire ainsi", "Always do this"); toggled => { View.act("toujours", i); } Tooltip { text: @markdown("\{a.hint}"); } } }
                             }
                             Thin { y: parent.height - 1px; }
                         }
@@ -432,7 +432,7 @@ export component Tidy inherits Screen {
                 }
             }
         }
-        Foot { Btn { fixed: true; primary: true; text: "Ranger ces fichiers"; enabled: View.go-on; clicked => { View.act("ranger", 0); } } }
+        Foot { Btn { fixed: true; primary: true; text: Lang.t("Ranger ces fichiers", "Tidy these files"); enabled: View.go-on; clicked => { View.act("ranger", 0); } } }
     }
 }
 
@@ -452,7 +452,7 @@ export component Journal inherits Page {
             }
             Thin { y: parent.height - 1px; }
         }
-        if View.pasts.length == 0: VerticalLayout { padding-top: 17px; P { text: "Rien pour l’instant."; } }
+        if View.pasts.length == 0: VerticalLayout { padding-top: 17px; P { text: Lang.t("Rien pour l’instant.", "Nothing yet."); } }
     }
 }
 
@@ -474,38 +474,38 @@ component Setting inherits Rectangle {
 export component Settings inherits Page {
     VerticalLayout {
         padding-left: View.side; padding-right: View.side; padding-top: 22px; padding-bottom: 32px; spacing: 26px;
-        HorizontalLayout { spacing: 12px; T { text: "Réglages"; font-size: 28px; font-weight: 800; line: 34px; horizontal-stretch: 1; } T { text: "Thème"; font-weight: 600; horizontal-stretch: 0; } Pick { width: 184px; choices: ["Comme Windows", "Clair", "Sombre"]; index: View.theme; spoken: "Thème"; picked(i) => { View.act("theme", i); } } }
+        HorizontalLayout { spacing: 12px; T { text: Lang.t("Réglages", "Settings"); font-size: 28px; font-weight: 800; line: 34px; horizontal-stretch: 1; } T { text: Lang.t("Langue", "Language"); font-weight: 600; horizontal-stretch: 0; } Pick { width: 172px; choices: [Lang.t("Comme Windows", "Same as Windows"), "Français", "English"]; index: View.language; spoken: Lang.t("Langue", "Language"); picked(i) => { View.act("langue", i); } } T { text: Lang.t("Thème", "Theme"); font-weight: 600; horizontal-stretch: 0; } Pick { width: 184px; choices: [Lang.t("Comme Windows", "Same as Windows"), Lang.t("Clair", "Light"), Lang.t("Sombre", "Dark")]; index: View.theme; spoken: Lang.t("Thème", "Theme"); picked(i) => { View.act("theme", i); } } }
         HorizontalLayout {
             spacing: 56px;
             VerticalLayout {
                 alignment: start; horizontal-stretch: 1; preferred-width: 0px; min-width: 0px;
-                HorizontalLayout { spacing: 10px; H2 { text: "Dossiers exclus"; horizontal-stretch: 1; } Btn { primary: true; text: "Ajouter un dossier"; clicked => { View.act("ajouter", 0); } } }
+                HorizontalLayout { spacing: 10px; H2 { text: Lang.t("Dossiers exclus", "Excluded folders"); horizontal-stretch: 1; } Btn { primary: true; text: Lang.t("Ajouter un dossier", "Add a folder"); clicked => { View.act("ajouter", 0); } } }
                 Rectangle { height: 12px; }
-                P { text: "Jamais ouverts, sous-dossiers compris. Tout changement relance l’analyse."; }
+                P { text: Lang.t("Jamais ouverts, sous-dossiers compris. Tout changement relance l’analyse.", "Never opened, subfolders included. Any change starts a new scan."); }
                 Rectangle { height: 12px; }
                 Rule2 { }
                 for f[i] in View.folders: FolderRow { data: f; swatch: true; removed => { View.act("retirer", i); } }
-                if View.folders.length == 0: VerticalLayout { padding-top: 12px; P { text: "Aucun dossier exclu."; } }
+                if View.folders.length == 0: VerticalLayout { padding-top: 12px; P { text: Lang.t("Aucun dossier exclu.", "No excluded folder."); } }
             }
             VerticalLayout {
                 alignment: start; horizontal-stretch: 1; preferred-width: 0px; min-width: 0px;
-                H2 { text: "Règles de rangement"; height: 38px; }
+                H2 { text: Lang.t("Règles de rangement", "Tidying rules"); height: 38px; }
                 Rectangle { height: 12px; }
-                P { text: "Les vôtres se créent quand vous cochez «\u{a0}Toujours faire ainsi\u{a0}»."; }
+                P { text: Lang.t("Les vôtres se créent quand vous cochez «\u{a0}Toujours faire ainsi\u{a0}».", "Yours are created when you tick “Always do this”."); }
                 Rectangle { height: 12px; }
                 Rule2 { }
-                for r[i] in View.rules: Setting { name: r.name; about: r.to; if r.own: Btn { soft: true; text: "Retirer"; spoken: "Retirer la règle \{r.name}"; clicked => { View.act("regle-retirer", i); } } Check { on: r.on; spoken: "\{r.name} \{r.to}"; toggled => { View.act("regle", i); } } }
+                for r[i] in View.rules: Setting { name: r.name; about: r.to; if r.own: Btn { soft: true; text: Lang.t("Retirer", "Remove"); spoken: Lang.t("Retirer la règle \{r.name}", "Remove the rule \{r.name}"); clicked => { View.act("regle-retirer", i); } } Check { on: r.on; spoken: "\{r.name} \{r.to}"; toggled => { View.act("regle", i); } } }
             }
         }
         VerticalLayout {
-            H2 { text: "Sécurité"; }
+            H2 { text: Lang.t("Sécurité", "Safety"); }
             Rectangle { height: 12px; }
             Rule2 { }
-            Setting { pad: 12px; name: "Protéger les fichiers utilisés par un montage"; about: "Rango lit vos projets vidéo pour ne pas casser leurs liens."; Check { on: View.protect; spoken: "Protéger les fichiers utilisés par un montage"; toggled => { View.act("proteger", 0); } } }
-            Setting { pad: 12px; name: "Passer par la Corbeille"; about: "Pour tout, sauf les caches, les rendus et les fichiers temporaires."; T { text: "Toujours"; font-size: 13px; font-weight: 600; } }
-            Setting { pad: 12px; name: "Index du disque"; about: View.index-note; Btn { soft: true; text: "Refaire"; spoken: "Refaire l’index du disque"; clicked => { View.act("index", 0); } } }
-            Setting { pad: 16px; name: "Développé par altplus"; about: "Un petit studio qui construit des outils utiles. altplus.dev"; Altplus { clicked => { View.act("altplus", 0); } } }
-            Setting { pad: 12px; name: "À propos"; about: "Rango \{View.version}, écrit en Rust. Interface construite avec Slint."; AboutSlint { width: 170px; height: 100px; } }
+            Setting { pad: 12px; name: Lang.t("Protéger les fichiers utilisés par un montage", "Protect files used by a video project"); about: Lang.t("Rango lit vos projets vidéo pour ne pas casser leurs liens.", "Rango reads your video projects so their links do not break."); Check { on: View.protect; spoken: Lang.t("Protéger les fichiers utilisés par un montage", "Protect files used by a video project"); toggled => { View.act("proteger", 0); } } }
+            Setting { pad: 12px; name: Lang.t("Passer par la Corbeille", "Use the Recycle Bin"); about: Lang.t("Pour tout, sauf les caches, les rendus et les fichiers temporaires.", "For everything except caches, renders and temporary files."); T { text: Lang.t("Toujours", "Always"); font-size: 13px; font-weight: 600; } }
+            Setting { pad: 12px; name: Lang.t("Index du disque", "Disk index"); about: View.index-note; Btn { soft: true; text: Lang.t("Refaire", "Rebuild"); spoken: Lang.t("Refaire l’index du disque", "Rebuild the disk index"); clicked => { View.act("index", 0); } } }
+            Setting { pad: 16px; name: Lang.t("Développé par altplus", "Developed by altplus"); about: Lang.t("Un petit studio qui construit des outils utiles. altplus.dev", "A small studio that builds useful tools. altplus.dev"); Altplus { clicked => { View.act("altplus", 0); } } }
+            Setting { pad: 12px; name: Lang.t("À propos", "About"); about: Lang.t("Rango \{View.version}, écrit en Rust. Interface construite avec Slint.", "Rango \{View.version}, written in Rust. Interface built with Slint."); AboutSlint { width: 170px; height: 100px; } }
         }
     }
 }

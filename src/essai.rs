@@ -1,4 +1,6 @@
 //! Captures et mesures, avec les données d'exemple de la maquette. Absent de la version livrée.
+use crate::dire;
+use crate::engine::dit;
 use crate::{Theme, ui::Ui, engine::{Outcome, Skipped, Stop, analyze::{self, Analysis, Block, Verdict}, clean::{self, Group, Rule, Unit}, disk::*, dup::{self, Copy, CopyGroup, Scan}, fmt, index::DiskIndex, store::*, tidy::{self, Ask, Plan, TidyGroup}}};
 use chrono::Local;
 use slint::{ComponentHandle, Timer};
@@ -52,7 +54,7 @@ pub fn home(args: &[String]) -> Option<(String, Places)> {
     if mode != "--capture" { return None }
     let data = join(&normalize(dir), "donnees");
     let _ = fs::remove_dir_all(&data);
-    Settings { excluded: vec![format!(r"{ME}\Travail"), r"D:\Photos de famille".into()], welcomed: true, theme: theme.clone(), ..Default::default() }.save(&data);
+    Settings { excluded: if theme.ends_with("-en") { vec![format!(r"{ME}\Work"), r"D:\Family photos".into()] } else { vec![format!(r"{ME}\Travail"), r"D:\Photos de famille".into()] }, welcomed: true, theme: theme.trim_end_matches("-en").into(), language: if theme.ends_with("-en") { "en" } else { "fr" }.into(), ..Default::default() }.save(&data);
     let p = |s: &str| format!(r"{ME}\{s}");
     Some((data, Places { profile: ME.into(), downloads: p("Downloads"), desktop: p("Desktop"), music: p("Music"), pictures: p("Pictures"), videos: p("Videos"), documents: p("Documents"), ..Places::current() }))
 }
@@ -65,21 +67,21 @@ fn sample() -> Analysis {
     Analysis {
         total: go(237.0), free: go(6.9), when: Local::now() - Duration::from_secs(150), fresh: true,
         clean: vec![g(Rule::Caches, 13.4), g(Rule::Dev, 7.1), g(Rule::Renders, 6.9), g(Rule::Temp, 5.8), g(Rule::Installers, 1.8)],
-        decide: vec![("Vidéos de plus de 1 Go", go(31.2)), ("Autres vidéos", go(14.8)), ("Archives zip et rar", go(14.3)), ("Images disque ISO", go(12.0)), ("Autres téléchargements", go(11.7))],
-        keep: vec![("Applications", go(38.0)), ("Windows", go(30.0)), ("Photos et musique", go(29.1))],
-        boxes: vec![b("À nettoyer", 35.0, Verdict::Clean), b("Vidéos", 46.0, Verdict::Decide), b("Téléchargements", 38.0, Verdict::Decide), b("Applications", 38.0, Verdict::Keep), b("Windows", 30.0, Verdict::Keep), b("Photos et musique", 29.1, Verdict::Keep), b("Non analysé", 14.0, Verdict::Unread)],
-        big: vec![entry(format!(r"{ME}\Videos\Vacances.mp4"), go(4.2)), entry(format!(r"{ME}\Downloads\systeme.iso"), go(3.1))],
+        decide: vec![(dit("Vidéos de plus de 1 Go", "Videos over 1 GB"), go(31.2)), (dit("Autres vidéos", "Other videos"), go(14.8)), (dit("Archives zip et rar", "Zip and rar archives"), go(14.3)), (dit("Images disque ISO", "ISO disk images"), go(12.0)), (dit("Autres téléchargements", "Other downloads"), go(11.7))],
+        keep: vec![(dit("Applications", "Apps"), go(38.0)), ("Windows", go(30.0)), (dit("Photos et musique", "Photos and music"), go(29.1))],
+        boxes: vec![b(dit("À nettoyer", "To clean"), 35.0, Verdict::Clean), b(dit("Vidéos", "Videos"), 46.0, Verdict::Decide), b(dit("Téléchargements", "Downloads"), 38.0, Verdict::Decide), b(dit("Applications", "Apps"), 38.0, Verdict::Keep), b("Windows", 30.0, Verdict::Keep), b(dit("Photos et musique", "Photos and music"), 29.1, Verdict::Keep), b(dit("Non analysé", "Not read"), 14.0, Verdict::Unread)],
+        big: vec![entry(dire!(r"{ME}\Videos\Vacances.mp4", r"{ME}\Videos\Holidays.mp4"), go(4.2)), entry(dire!(r"{ME}\Downloads\systeme.iso", r"{ME}\Downloads\system.iso"), go(3.1))],
     }
 }
 
 fn copies() -> Scan {
-    let c = |size, list: &[(&str, bool)]| CopyGroup { size: mo(size), keep: 0, keep_all: false, copies: list.iter().map(|(p, held)| Copy { path: format!(r"{ME}\{p}"), written: 0, protected: held.then(|| "Utilisé par le montage « Clip été ». Il ne sera pas supprimé.".into()) }).collect() };
+    let c = |size, list: &[(&str, bool)]| CopyGroup { size: mo(size), keep: 0, keep_all: false, copies: list.iter().map(|(p, held)| Copy { path: format!(r"{ME}\{p}"), written: 0, protected: held.then(|| dit("Utilisé par le montage « Clip été ». Il ne sera pas supprimé.", "Used by the video project “Summer clip”. It will not be deleted.").into()) }).collect() };
     Scan { unreadable: 0, groups: vec![
-        c(210.0, &[(r"Pictures\Affiches\Affiche concert.psd", false), (r"Downloads\Affiche concert (2).psd", false)]),
-        c(152.0, &[(r"Documents\Cours\Java\jdk-17_windows.zip", false), (r"Downloads\jdk-17_windows.zip", false)]),
-        c(118.0, &[(r"Videos\Clips\Intro été.mp4", false), (r"Downloads\Intro été.mp4", true), (r"Music\Intro été.mp4", false), (r"Desktop\Intro été (1).mp4", false)]),
-        c(63.0, &[(r"Pictures\Logos\Maquette logo.zip", false), (r"Downloads\Maquette logo (2).zip", false), (r"Desktop\Maquette logo.zip", false)]),
-        c(49.0, &[(r"Documents\Rapports\Rapport final.pdf", false), (r"Documents\Rapports\Rapport final_1.pdf", false)]),
+        c(210.0, &[(dit(r"Pictures\Affiches\Affiche concert.psd", r"Pictures\Posters\Concert poster.psd"), false), (dit(r"Downloads\Affiche concert (2).psd", r"Downloads\Concert poster (2).psd"), false)]),
+        c(152.0, &[(dit(r"Documents\Cours\Java\jdk-17_windows.zip", r"Documents\Classes\Java\jdk-17_windows.zip"), false), (r"Downloads\jdk-17_windows.zip", false)]),
+        c(118.0, &[(dit(r"Videos\Clips\Intro été.mp4", r"Videos\Clips\Summer intro.mp4"), false), (dit(r"Downloads\Intro été.mp4", r"Downloads\Summer intro.mp4"), true), (dit(r"Music\Intro été.mp4", r"Music\Summer intro.mp4"), false), (dit(r"Desktop\Intro été (1).mp4", r"Desktop\Summer intro (1).mp4"), false)]),
+        c(63.0, &[(dit(r"Pictures\Logos\Maquette logo.zip", r"Pictures\Logos\Logo mockup.zip"), false), (dit(r"Downloads\Maquette logo (2).zip", r"Downloads\Logo mockup (2).zip"), false), (dit(r"Desktop\Maquette logo.zip", r"Desktop\Logo mockup.zip"), false)]),
+        c(49.0, &[(dit(r"Documents\Rapports\Rapport final.pdf", r"Documents\Reports\Final report.pdf"), false), (dit(r"Documents\Rapports\Rapport final_1.pdf", r"Documents\Reports\Final report_1.pdf"), false)]),
     ] }
 }
 
@@ -88,9 +90,9 @@ fn plan() -> Plan {
     let g = |label: &str, to: &str, files| TidyGroup { label: label.into(), to: format!(r"{ME}\{to}"), files, on: true };
     let a = |p: &str, size, to: &str| { let to = format!(r"{ME}\{to}"); Ask { file: entry(format!(r"{ME}\{p}"), size), choices: vec![to.clone()], to: Some(to), always: false } };
     Plan { protected: 28, groups: vec![
-        g("48 musiques", r"Music\Morceaux", [many(20, "Music", "Titre"), many(28, "Downloads", "Titre")].concat()), g("31 images", r"Pictures\Téléchargées", many(31, "Downloads", "Image")),
-        g("19 installateurs", r"Downloads\Installateurs", many(19, "Downloads", "Setup")), g("14 documents", r"Documents\À trier", many(14, "Downloads", "Cours")),
-    ], asks: vec![a(r"Desktop\Lettre de motivation.pdf", 120 * 1024, r"Documents\À trier"), a(r"Downloads\Sans titre.png", 640 * 1024, r"Pictures\Téléchargées")] }
+        g(dit("48 musiques", "48 tracks"), dit(r"Music\Morceaux", r"Music\Tracks"), [many(20, "Music", dit("Titre", "Track")), many(28, "Downloads", dit("Titre", "Track"))].concat()), g(dit("31 images", "31 pictures"), dit(r"Pictures\Téléchargées", r"Pictures\Downloaded"), many(31, "Downloads", "Image")),
+        g(dit("19 installateurs", "19 installers"), dit(r"Downloads\Installateurs", r"Downloads\Installers"), many(19, "Downloads", "Setup")), g(dit("14 documents", "14 documents"), dit(r"Documents\À trier", r"Documents\To sort"), many(14, "Downloads", dit("Cours", "Lesson"))),
+    ], asks: vec![a(dit(r"Desktop\Lettre de motivation.pdf", r"Desktop\Cover letter.pdf"), 120 * 1024, dit(r"Documents\À trier", r"Documents\To sort")), a(dit(r"Downloads\Sans titre.png", r"Downloads\Untitled.png"), 640 * 1024, dit(r"Pictures\Téléchargées", r"Pictures\Downloaded"))] }
 }
 
 fn save(u: &Ui, path: &str) {
@@ -108,11 +110,17 @@ fn play(u: Rc<Ui>, dir: String, mut steps: std::vec::IntoIter<Step>) {
     Timer::single_shot(Duration::from_millis(wait), move || { if !name.is_empty() { save(&u, &format!("{dir}/{name}.png")) } play(u, dir, steps) });
 }
 
+fn click(u: &Ui, x: f32, y: f32) {
+    use slint::platform::{PointerEventButton::Left, WindowEvent::*};
+    let position = slint::LogicalPosition::new(x, y);
+    for e in [PointerMoved { position }, PointerPressed { position, button: Left }, PointerReleased { position, button: Left }] { u.app.window().dispatch_event(e) }
+}
+
 pub fn run(u: &Rc<Ui>, args: &[String]) -> bool {
     let [mode, dir, _] = args else { return false };
     if mode != "--capture" { return false }
     let dir = normalize(dir);
-    u.s.borrow_mut().history.as_mut().unwrap().items = [("a", "doublons", "15:08", "Doublons mis à la Corbeille, 773 Mo", "9 copies. Vous pouvez encore les restaurer.", 0.0), ("b", "nettoyage", "14:52", "Nettoyage, 28,0 Go", "26,2 Go effacés définitivement, 1,8 Go dans la Corbeille.", 26.2), ("c", "analyse", "14:46", "Première analyse", "Rien n’a été modifié. 2 dossiers exclus.", 0.0)]
+    u.s.borrow_mut().history.as_mut().unwrap().items = [("a", "doublons", "15:08", dit("Doublons mis à la Corbeille, 773 Mo", "Duplicates moved to the Recycle Bin, 773 MB"), dit("9 copies. Vous pouvez encore les restaurer.", "9 copies. You can still restore them."), 0.0), ("b", "nettoyage", "14:52", dit("Nettoyage, 28,0 Go", "Cleaning, 28.0 GB"), dit("26,2 Go effacés définitivement, 1,8 Go dans la Corbeille.", "26.2 GB erased for good, 1.8 GB in the Recycle Bin."), 26.2), ("c", "analyse", "14:46", dit("Première analyse", "First scan"), dit("Rien n’a été modifié. 2 dossiers exclus.", "Nothing was changed. 2 excluded folders."), 0.0)]
         .into_iter().map(|(id, kind, at, title, detail, freed)| Item { id: id.into(), kind: kind.into(), when: Local::now().date_naive().and_time(at.parse::<chrono::NaiveTime>().unwrap_or_default()).and_local_timezone(Local).unwrap(), title: title.into(), detail: detail.into(), freed: go(freed), recycled: 0, restored: false }).collect();
     fn st(name: &'static str, wait: u64, f: impl Fn(&Rc<Ui>) + 'static) -> Step { (name, wait, std::boxed::Box::new(f)) }
     fn act(u: &Rc<Ui>, what: &str, i: i32) { u.view().invoke_act(what.into(), i) }
@@ -124,6 +132,7 @@ pub fn run(u: &Rc<Ui>, args: &[String]) -> bool {
     fs::create_dir_all(join(&dir, "Comptabilité")).unwrap();
     let (d1, d2, d3, d4, d5) = (dir.clone(), dir.clone(), dir.clone(), dir.clone(), dir.clone());
     let (l1, l2, l3, l4) = (log.clone(), log.clone(), log.clone(), log.clone());
+    let (l5, english) = (log.clone(), crate::engine::english());
     let steps = vec![
         st("Bienvenue", 900, |u| u.show_welcome()),
         st("film_ajout", 250, move |u| u.add_folders(vec![join(&d1, "Comptabilité")])),
@@ -138,17 +147,21 @@ pub fn run(u: &Rc<Ui>, args: &[String]) -> bool {
         st("Nettoyer_tout", 700, |u| act(u, "tout", 0)),
         st("", 500, |u| { act(u, "tout", 0); act(u, "tout", 0); act(u, "cocher", 2) }),
         st("Confirmation", 700, |u| u.show_confirm()),
-        st("Resultat", 1200, |u| { let mut r = Outcome { freed: go(26.2), recycled: go(1.8), files: 9, ..Default::default() }; r.skipped.push(Skipped { path: "x".into(), bytes: mo(120.0), reason: "Discord est en cours d’utilisation".into() }); u.show_result(&r, go(33.1), go(237.0)) }),
+        st("Resultat", 1200, |u| { let mut r = Outcome { freed: go(26.2), recycled: go(1.8), files: 9, ..Default::default() }; r.skipped.push(Skipped { path: "x".into(), bytes: mo(120.0), reason: dit("Discord est en cours d’utilisation", "Discord is in use").into() }); u.show_result(&r, go(33.1), go(237.0)) }),
         st("Doublons", 900, |u| u.show_copies()),
-        st("Doublons_accord", 500, |u| act(u, "copies", 0)),
+        st("Doublons_accord", 500, |u| act(u, dit("copies", "copies"), 0)),
         st("Doublons_autre", 500, |u| { act(u, "groupe", 3); act(u, "garder", 1) }),
         st("Ranger", 800, |u| u.show_tidy()),
         st("Ranger_ouvert", 600, |u| act(u, "voir", 3)),
         st("Ranger_vide", 600, |u| { u.s.borrow_mut().plan = Some(Plan { protected: 19, ..Default::default() }); u.show_tidy() }),
         st("Historique", 700, |u| u.show_history("")),
         st("Reglages", 800, |u| u.show_settings()),
+        // La langue choisie à la souris, dans la liste ouverte.
+        st("Langue_liste", 500, |u| click(u, 807.0, 105.0)),
+        st("Langue_choisie", 700, |u| click(u, 807.0, if crate::engine::english() { 185.0 } else { 219.0 })),
+        st("", 700, move |u| { l5(format!("langue choisie à la souris : {}", crate::engine::english() != english)); act(u, "langue", if english { 2 } else { 1 }); ready(u); u.show_settings() }),
         st("Reglages_bas", 900, |u| u.app.global::<crate::Wheel>().invoke_push(0, -600.0)),
-        st("Attente", 1500, |u| u.message(0, "Analyse de votre ordinateur", "Lecture de tout le disque. Comptez environ une minute…", "Arrêter", false, Default::default(), true)),
+        st("Attente", 1500, |u| u.message(0, dit("Analyse de votre ordinateur", "Scanning your computer"), dit("Lecture de tout le disque. Comptez environ une minute…", "Reading the whole disk. This takes about a minute…"), dit("Arrêter", "Stop"), false, Default::default(), true)),
         st("Main_autre_theme", 1800, |u| { u.show_home(); let t = u.app.global::<Theme>(); t.invoke_use(!t.get_dark()) }),
         // Vraies actions, sur de petits fichiers créés ici.
         st("Resultat_reel", 1800, move |u| {

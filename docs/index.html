@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rango, pour faire de la place sur votre PC</title>
-<meta name="description" content="Rango montre ce qui remplit votre PC Windows, le nettoie, retire les doublons et range vos fichiers. Gratuit et en français.">
+<meta name="description" content="Rango montre ce qui remplit votre PC Windows, le nettoie, retire les doublons et range vos fichiers. Gratuit.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Rango, pour faire de la place sur votre PC">
-<meta property="og:description" content="Nettoyer, retirer les doublons, ranger. Gratuit, pour Windows, en français.">
+<meta property="og:description" content="Nettoyer, retirer les doublons, ranger. Gratuit, pour Windows.">
 <meta property="og:url" content="https://dimitrimabom.github.io/Rango/">
 <meta property="og:image" content="https://dimitrimabom.github.io/Rango/images/banniere.png">
 <meta property="og:locale" content="fr_FR">
@@ -83,7 +83,7 @@ footer{align-items:end;border-top:1px solid var(--trait);padding-block:26px 40px
     <h1 data-en="See what fills your PC. Make some room.">Voyez ce qui remplit votre PC. Faites de la place.</h1>
     <p data-en="Rango cleans up what you no longer need, removes duplicate files and tidies the loose ones. Nothing moves without your say.">Rango nettoie ce qui ne sert plus, retire les fichiers en double et range ceux qui traînent. Rien ne bouge sans votre accord.</p>
     <div class="choix"><a class="bouton" href="https://github.com/dimitrimabom/Rango/releases/latest/download/Rango-Setup-64bits.exe" data-en="Download for Windows 64-bit">Télécharger pour Windows 64 bits</a><a class="bouton second" href="https://github.com/dimitrimabom/Rango/releases/latest/download/Rango-Setup-32bits.exe" data-en="32-bit version">Version 32 bits</a></div>
-    <p class="note" data-en="Free. Windows 10 or 11. Most PCs are 64-bit. The app itself is in French only for now.">Gratuit, en français. Windows 10 ou 11. La plupart des PC sont en 64 bits.</p>
+    <p class="note" data-en="Free, in English and French. Windows 10 or 11. Most PCs are 64-bit.">Gratuit, en français et en anglais. Windows 10 ou 11. La plupart des PC sont en 64 bits.</p>
   </div>
   <div class="vue"><div class="large"><img class="fenetre si-clair" src="ecrans/vue.png" width="1475" height="950" alt="La vue d’ensemble de Rango : une étagère où chaque boîte représente ce qui occupe le disque"><img class="fenetre si-sombre" loading="lazy" src="ecrans/vue-sombre.png" width="1475" height="950" alt="La vue d’ensemble de Rango : une étagère où chaque boîte représente ce qui occupe le disque"></div></div>
 </header>
@@ -128,6 +128,7 @@ footer{align-items:end;border-top:1px solid var(--trait);padding-block:26px 40px
     R.lang=l;document.title=titres[l];
     tous('[data-en]').forEach(function(e){e.innerHTML=l==='en'?e.dataset.en:e.fr});
     tous('[data-en-label]').forEach(function(e){e.setAttribute('aria-label',l==='en'?e.dataset.enLabel:e.fr)});
+    tous('img.fenetre').forEach(function(i){i.fr=i.fr||i.getAttribute('src');i.src=l==='en'?i.fr.replace('.png','-en.png'):i.fr});
     tous('[data-langue]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.langue===l)});
   }
   tous('[data-theme-choix]').forEach(function(b){b.onclick=function(){garde('theme',b.dataset.themeChoix);theme(b.dataset.themeChoix)}});
