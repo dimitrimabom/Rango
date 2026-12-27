@@ -17,7 +17,7 @@ body:
     attributes:
       label: Version de Rango
       description: En bas des réglages
-      placeholder: "0.2"
+      placeholder: "0.3"
   - type: input
     id: windows
     attributes:
